@@ -10,7 +10,7 @@ class GuiTexturesTest {
     @Test
     void vanilla_region_when_no_override() {
         TextureRegion slot = GuiTextures.resolve(Element.SLOT, id -> false);
-        assertEquals(new TextureRegion("minecraft:textures/gui/container/inventory.png", 7, 83, 18, 18, 0, 256, 256), slot);
+        assertEquals(new TextureRegion("minecraft:textures/gui/container/inventory.png", 7, 83, 18, 18, 0, 256, 256, -1, -1), slot);
         TextureRegion tab = GuiTextures.resolve(Element.TAB_ACTIVE, id -> false);
         assertEquals("minecraft:textures/gui/container/creative_inventory/tabs.png", tab.texture());
         assertEquals(26, tab.u());

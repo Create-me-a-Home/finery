@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NineSliceTest {
-    static final TextureRegion FRAME = new TextureRegion("minecraft:textures/gui/container/inventory.png", 0, 0, 176, 166, 4, 256, 256);
+    static final TextureRegion FRAME = new TextureRegion("minecraft:textures/gui/container/inventory.png", 0, 0, 176, 166, 4, 256, 256, -1, -1);
 
     @Test
     void nine_slice_covers_target_exactly() {
@@ -34,8 +34,24 @@ class NineSliceTest {
     }
 
     @Test
+    void centre_uses_plain_fill_pixel_when_set() {
+        TextureRegion frame = new TextureRegion("minecraft:textures/gui/container/inventory.png", 0, 0, 176, 166, 4, 256, 256, 88, 10);
+        List<Blit> blits = NineSlice.split(frame, 0, 0, 120, 60);
+        assertTrue(blits.contains(new Blit(4, 4, 112, 52, 88, 10, 1, 1)));  // centre: one plain pixel stretched
+        assertTrue(blits.contains(new Blit(4, 0, 112, 4, 4, 0, 168, 4)));   // edges: still the texture's border
+    }
+
+    @Test
+    void vanilla_frame_fills_centre_with_a_plain_pixel() {
+        TextureRegion frame = GuiTextures.resolve(GuiTextures.Element.FRAME, id -> false);
+        assertEquals(88, frame.fillU());
+        assertEquals(10, frame.fillV());
+        assertEquals(-1, GuiTextures.resolve(GuiTextures.Element.FRAME, id -> true).fillU());  // a pack's own frame: whole centre
+    }
+
+    @Test
     void no_border_is_single_blit() {
-        TextureRegion slot = new TextureRegion("minecraft:textures/gui/container/inventory.png", 7, 83, 18, 18, 0, 256, 256);
+        TextureRegion slot = new TextureRegion("minecraft:textures/gui/container/inventory.png", 7, 83, 18, 18, 0, 256, 256, -1, -1);
         assertEquals(List.of(new Blit(0, 0, 36, 36, 7, 83, 18, 18)), NineSlice.split(slot, 0, 0, 36, 36));
     }
 }
