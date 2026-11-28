@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "finery",
+  "version": "${version}",
+  "name": "Finery",
+  "description": "A modern screen for Accessories: one slot per body part around your character that unfolds into its hidden slots, an eye to hide what you wear, an Appearance mode for cosmetics, and a summary of active effects. It takes the look of your resource pack.",
+  "authors": [
+    "Peyrlac"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/modpack/create-me-a-home"
+  },
+  "license": "GPL-3.0-only",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.cmh.finery.FineryClient"
+    ]
+  },
+  "mixins": [
+    "finery.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "accessories": ">=1.0.0-beta.49"
+  }
+}
