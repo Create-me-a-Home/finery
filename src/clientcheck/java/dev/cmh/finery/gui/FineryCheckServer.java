@@ -34,7 +34,7 @@ public class FineryCheckServer implements ModInitializer {
                 for (int i = 0; i < c.getSize(); i++) { c.getAccessories().setStack(i, ItemStack.EMPTY); c.getCosmeticAccessories().setStack(i, ItemStack.EMPTY); }
             });
             // Items tagged as accessories by this test mod (data/accessories/tags/items/*.json).
-            for (var item : new net.minecraft.item.Item[]{Items.CARVED_PUMPKIN, Items.GLASS_PANE, Items.GOLD_NUGGET, Items.EMERALD}) {
+            for (var item : new net.minecraft.item.Item[]{Items.CARVED_PUMPKIN, Items.GLASS_PANE, Items.GOLD_NUGGET, Items.EMERALD, Items.JACK_O_LANTERN}) {
                 player.getInventory().insertStack(new ItemStack(item));
             }
             LOG.info("FINERYSERVER gave items to {}", player.getName().getString());
@@ -55,6 +55,9 @@ public class FineryCheckServer implements ModInitializer {
                 for (int i = 0; i < container.getSize(); i++) {
                     ItemStack stack = container.getAccessories().getStack(i);
                     if (!stack.isEmpty()) LOG.info("FINERYSERVER equipped {}/{} = {}", name, i, stack.getItem());
+                    ItemStack cosmetic = container.getCosmeticAccessories().getStack(i);
+                    if (!cosmetic.isEmpty()) LOG.info("FINERYSERVER cosmetic {}/{} = {}", name, i, cosmetic.getItem());
+                    if (!container.shouldRender(i)) LOG.info("FINERYSERVER hidden {}/{}", name, i);
                 }
             });
         });

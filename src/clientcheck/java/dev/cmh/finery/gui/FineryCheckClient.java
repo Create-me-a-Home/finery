@@ -48,6 +48,34 @@ public class FineryCheckClient implements ClientModInitializer {
         steps.add(this::click);
         steps.add(() -> hoverCase("head"));
         steps.add(() -> { shot("finery-4-equipped-head-open"); logEquipped("before reopen"); });
+        // Eye: hover the hat (the eye shows on its top-right corner) and click it.
+        steps.add(() -> { renderedBefore = hatRendered(); Slot hat = hatSlot(); moveTo(originX(screen()) + hat.x + 14, originY(screen()) + hat.y); });
+        steps.add(() -> { shot("finery-6-eye-hover"); click(); });
+        steps.add(() -> log("eye hat rendered " + renderedBefore + " -> " + hatRendered()));
+        // Appearance mode: the hanger switches to the cosmetic slots; put the jack o'lantern on the cosmetic hat.
+        steps.add(() -> { appearanceBefore = screen().appearance; clickAt(originX(screen()) + FineryScreen.HANGER_X + 5, originY(screen()) + FineryScreen.HANGER_Y + 5); });
+        steps.add(() -> log("appearance " + appearanceBefore + " -> " + screen().appearance));
+        steps.add(() -> pick(Items.JACK_O_LANTERN));
+        steps.add(() -> hoverCase("head"));
+        steps.add(this::click);
+        steps.add(() -> { hoverCase("head"); log("cosmetic hat " + AccessoriesCapability.get(MinecraftClient.getInstance().player).getContainers().get("hat").getCosmeticAccessories().getStack(0).getItem()); });
+        steps.add(() -> shot("finery-7-appearance"));
+        steps.add(() -> clickAt(originX(screen()) + FineryScreen.HANGER_X + 5, originY(screen()) + FineryScreen.HANGER_Y + 5));
+        steps.add(() -> log("appearance back " + screen().appearance));
+        // Tab: Finery -> inventory (Accessories' button gone) -> Finery.
+        steps.add(() -> clickAt(originX(screen()) + ToggleTab.LEFT + 13, originY(screen()) - 14));
+        steps.add(() -> {
+            var s = MinecraftClient.getInstance().currentScreen;
+            long buttons = s == null ? -1 : s.children().stream().filter(e -> e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getWidth() == 8 && b.getHeight() == 8).count();
+            log("tab -> " + screenName() + ", accessories 8x8 buttons: " + buttons);
+            shot("finery-8-inventory-tab");
+        });
+        steps.add(() -> {
+            var s = MinecraftClient.getInstance().currentScreen;
+            int ox = (s.width - 176) / 2, oy = (s.height - 166) / 2;
+            s.mouseClicked(ox + ToggleTab.LEFT + 13, oy - 14, 0);
+        });
+        steps.add(() -> log("tab back -> " + screenName()));
         steps.add(() -> MinecraftClient.getInstance().player.closeHandledScreen());
         steps.add(() -> log("reopen " + AccessoriesClient.attemptToOpenScreen()));
         steps.add(() -> { log("screen " + screenName()); hoverCase("head"); });
@@ -88,6 +116,20 @@ public class FineryCheckClient implements ClientModInitializer {
     static int originY(FineryScreen s) { return (s.height - FineryScreen.HEIGHT) / 2; }
 
     double mouseX, mouseY;
+    boolean renderedBefore, appearanceBefore;
+
+    void clickAt(double x, double y) {
+        moveTo(x, y);
+        click();
+    }
+
+    static Slot hatSlot() {
+        return screen().baseSlots.get(new SlotRef("hat", 0));
+    }
+
+    static boolean hatRendered() {
+        return AccessoriesCapability.get(MinecraftClient.getInstance().player).getContainers().get("hat").shouldRender(0);
+    }
 
     void moveTo(double x, double y) {
         var client = MinecraftClient.getInstance();

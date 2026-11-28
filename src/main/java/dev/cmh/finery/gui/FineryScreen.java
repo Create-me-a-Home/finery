@@ -10,9 +10,20 @@ import dev.cmh.finery.layout.SlotLayout.Layout;
 import dev.cmh.finery.layout.SlotLayout.SlotRef;
 import dev.cmh.finery.mixin.AccessoriesMenuAccessor;
 import dev.cmh.finery.mixin.SlotPositionAccessor;
+import io.wispforest.accessories.AccessoriesInternals;
+import io.wispforest.accessories.api.AccessoriesAPI;
 import io.wispforest.accessories.client.AccessoriesMenu;
 import io.wispforest.accessories.client.gui.AccessoriesInternalSlot;
 import io.wispforest.accessories.data.SlotGroupLoader;
+import io.wispforest.accessories.networking.holder.HolderProperty;
+import io.wispforest.accessories.networking.holder.SyncHolderChange;
+import io.wispforest.accessories.networking.server.SyncCosmeticToggle;
+import net.minecraft.client.item.TooltipContext;
+import net.minecraft.entity.attribute.EntityAttribute;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Formatting;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
@@ -47,6 +58,9 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     static final int HIGHLIGHT = 0xFFFFD84A;
     /** Depth of strips and slot frames: above the character (drawn at z 50) and below the slot silhouettes (100). */
     static final int SLOT_Z = 90;
+    static final int EFFECTS_X = 106, EFFECTS_Y = 8, EFFECTS_W = 62, EFFECTS_H = 64, EFFECT_LINE = 9;
+    static final int HANGER_X = DOLL_X + DOLL_W - 10, HANGER_Y = DOLL_Y, HANGER_SIZE = 10;
+    static final int APPEARANCE_TINT = 0xFFB07CFF;
 
     final Map<SlotRef, AccessoriesInternalSlot> baseSlots = new HashMap<>();
     final Map<SlotRef, AccessoriesInternalSlot> cosmeticSlots = new HashMap<>();
@@ -57,6 +71,10 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     Set<SlotRef> highlighted = Set.of();
     int charmScroll;
     String occupancy = "";
+    boolean appearance;
+    List<EffectLines.EffectLine> effects = List.of();
+    final Map<String, ItemStack> effectIcons = new HashMap<>();
+    int effectScroll;
 
     public FineryScreen(AccessoriesMenu menu, PlayerInventory inventory, Text title) {
         super(menu, inventory, title);
@@ -87,12 +105,14 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
         }
     }
 
-    /** The slots shown in the current mode (Task 6 adds the Appearance mode). */
+    /** The slots shown in the current mode: the ones that act, or in Appearance mode the cosmetic ones. */
     Map<SlotRef, AccessoriesInternalSlot> shownSlots() {
-        return baseSlots;
+        return appearance ? cosmeticSlots : baseSlots;
     }
 
     void rebuild() {
+        appearance = handler.isCosmeticsOpen();
+        effects = collectEffects();
         Map<String, Integer> counts = new HashMap<>();
         for (SlotRef ref : baseSlots.keySet()) {
             counts.merge(ref.slotType(), ref.index() + 1, Math::max);
@@ -108,7 +128,8 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     }
 
     String occupancySignature() {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder(handler.isCosmeticsOpen() ? "A" : "N");
+        baseSlots.forEach((ref, slot) -> sb.append(slot.getStack().getItem()));  // effects follow the acting slots
         shownSlots().forEach((ref, slot) -> sb.append(ref).append(slot.hasStack() ? '1' : '0'));
         return sb.toString();
     }
@@ -223,6 +244,20 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && ToggleTab.contains(x, y, mouseX, mouseY)) {
+            client.player.closeHandledScreen();  // closes the menu on the server too; the cursor item goes back
+            client.setScreen(new InventoryScreen(client.player));
+            return true;
+        }
+        if (button == 0 && isPointWithinBounds(HANGER_X, HANGER_Y, HANGER_SIZE, HANGER_SIZE, mouseX, mouseY)) {
+            AccessoriesInternals.getNetworkHandler().sendToServer(SyncHolderChange.of(HolderProperty.COSMETIC_PROP, client.player, shown -> !shown));
+            return true;
+        }
+        AccessoriesInternalSlot eye = eyeAt(mouseX, mouseY);
+        if (button == 0 && eye != null) {
+            AccessoriesInternals.getNetworkHandler().sendToServer(SyncCosmeticToggle.of(null, eye.accessoriesContainer.slotType(), eye.getIndex()));
+            return true;
+        }
         Case hovered = caseAt(mouseX, mouseY);
         ItemStack carried = handler.getCursorStack();
         if (hovered != null && !carried.isEmpty()
@@ -237,6 +272,11 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        if (isPointWithinBounds(EFFECTS_X, EFFECTS_Y, EFFECTS_W, EFFECTS_H, mouseX, mouseY)) {
+            int max = Math.max(0, effects.size() - EFFECTS_H / EFFECT_LINE);
+            effectScroll = Math.max(0, Math.min(max, effectScroll - (int) Math.signum(amount)));
+            return true;
+        }
         if (isPointWithinBounds(7, CHARMS_Y - 1, 162, 36, mouseX, mouseY)) {
             int max = SlotLayout.maxCharmScroll(layout.charms());
             int next = Math.max(0, Math.min(max, charmScroll - (int) Math.signum(amount)));
@@ -270,6 +310,7 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     @Override
     protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
         drawRegion(context, Element.FRAME, x, y, WIDTH, HEIGHT);
+        ToggleTab.draw(context, x, y, false);
         InventoryScreen.drawEntity(context, x + DOLL_X + DOLL_W / 2, y + DOLL_Y + DOLL_H - 4, 28,
                 (float) (x + DOLL_X + DOLL_W / 2) - mouseX, (float) (y + DOLL_Y + 14) - mouseY, client.player);
         if (openCase != null && !openCase.strip().isEmpty()) {
@@ -292,13 +333,95 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     @Override
     protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
         // No text on Finery's screen: no title, no "Inventory" label.
+        drawEffects(context);
+        drawRegion(context, Element.HANGER, HANGER_X, HANGER_Y, HANGER_SIZE, HANGER_SIZE);
+        if (appearance) {
+            context.drawBorder(HANGER_X - 1, HANGER_Y - 1, HANGER_SIZE + 2, HANGER_SIZE + 2, APPEARANCE_TINT);
+        }
         for (Map.Entry<SlotRef, AccessoriesInternalSlot> e : shownSlots().entrySet()) {
             Slot slot = e.getValue();
             if (highlighted.contains(e.getKey()) && slot.x != OFFSCREEN) {
                 context.drawBorder(slot.x - 1, slot.y - 1, 18, 18, HIGHLIGHT);
+            } else if (appearance && slot.x != OFFSCREEN) {
+                context.drawBorder(slot.x - 1, slot.y - 1, 18, 18, APPEARANCE_TINT);
             }
         }
+        drawEyes(context);
     }
+
+    // --- eye, effects ------------------------------------------------------------------------------------------
+
+    /** The eye of a slot sits on its top-right corner; it shows on hover, and stays (crossed) while the slot is hidden. */
+    boolean eyeVisible(AccessoriesInternalSlot slot) {
+        return slot.x != OFFSCREEN && (slot == focusedSlot || !slot.accessoriesContainer.shouldRender(slot.getIndex()));
+    }
+
+    AccessoriesInternalSlot eyeAt(double mouseX, double mouseY) {
+        for (AccessoriesInternalSlot slot : shownSlots().values()) {
+            if (eyeVisible(slot) && isPointWithinBounds(slot.x + 11, slot.y - 3, 7, 7, mouseX, mouseY)) return slot;
+        }
+        return null;
+    }
+
+    void drawEyes(DrawContext context) {
+        context.getMatrices().push();
+        context.getMatrices().translate(0, 0, 300);  // above items
+        for (AccessoriesInternalSlot slot : shownSlots().values()) {
+            if (eyeVisible(slot)) {
+                boolean shown = slot.accessoriesContainer.shouldRender(slot.getIndex());
+                drawRegion(context, shown ? Element.EYE : Element.EYE_OFF, slot.x + 11, slot.y - 3, 7, 7);
+            }
+        }
+        context.getMatrices().pop();
+    }
+
+    List<EffectLines.EffectLine> collectEffects() {
+        List<EffectLines.WornItem> worn = new ArrayList<>();
+        effectIcons.clear();
+        for (AccessoriesInternalSlot slot : baseSlots.values()) {
+            ItemStack stack = slot.getStack();
+            if (stack.isEmpty()) continue;
+            String id = Registries.ITEM.getId(stack.getItem()).toString();
+            effectIcons.putIfAbsent(id, stack);
+            List<String> attributes = new ArrayList<>();
+            AccessoriesAPI.getAttributeModifiers(stack, client.player, slot.accessoriesContainer.getSlotName(), slot.getIndex())
+                    .getAttributeModifiers(false).entries().forEach(e -> attributes.add(attributeLine(e.getKey(), e.getValue()).getString()));
+            List<Text> extra = new ArrayList<>();
+            var accessory = AccessoriesAPI.getOrDefaultAccessory(stack);
+            accessory.getAttributesTooltip(stack, slot.accessoriesContainer.slotType(), extra, TooltipContext.BASIC);
+            accessory.getExtraTooltip(stack, extra, TooltipContext.BASIC);
+            worn.add(new EffectLines.WornItem(id, attributes, extra.stream().map(Text::getString).toList()));
+        }
+        return EffectLines.collect(worn);
+    }
+
+    /** Same wording as vanilla attribute tooltips ("+1 Armor"). */
+    static Text attributeLine(EntityAttribute attribute, EntityAttributeModifier modifier) {
+        double d = modifier.getValue();
+        if (modifier.getOperation() != EntityAttributeModifier.Operation.ADDITION) d *= 100.0;
+        else if (attribute.equals(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE)) d *= 10.0;
+        String key = (d >= 0 ? "attribute.modifier.plus." : "attribute.modifier.take.") + modifier.getOperation().getId();
+        return Text.translatable(key, ItemStack.MODIFIER_FORMAT.format(Math.abs(d)), Text.translatable(attribute.getTranslationKey()))
+                .formatted(d >= 0 ? Formatting.BLUE : Formatting.RED);
+    }
+
+    void drawEffects(DrawContext context) {
+        if (effects.isEmpty()) return;
+        context.fill(EFFECTS_X, EFFECTS_Y, EFFECTS_X + EFFECTS_W, EFFECTS_Y + EFFECTS_H, appearance ? 0x40000000 : 0x80000000);
+        int color = appearance ? 0x80E8E8E8 : 0xFFE8E8E8;
+        int visible = EFFECTS_H / EFFECT_LINE;
+        for (int i = 0; i < visible && effectScroll + i < effects.size(); i++) {
+            EffectLines.EffectLine line = effects.get(effectScroll + i);
+            context.getMatrices().push();
+            context.getMatrices().translate(EFFECTS_X + 1, EFFECTS_Y + 1 + i * EFFECT_LINE, 0);
+            context.getMatrices().scale(0.5f, 0.5f, 1);
+            ItemStack icon = effectIcons.get(line.itemId());
+            if (icon != null) context.drawItem(icon, 0, 0);
+            context.drawText(textRenderer, textRenderer.trimToWidth(line.text(), (EFFECTS_W - 10) * 2), 18, 4, color, false);
+            context.getMatrices().pop();
+        }
+    }
+
 
     @Override
     protected void drawMouseoverTooltip(DrawContext context, int mouseX, int mouseY) {
