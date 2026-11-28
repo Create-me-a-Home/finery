@@ -6,6 +6,34 @@ version = project.mod_version
 group = 'dev.cmh'
 base { archivesName = 'finery' }
 
+// In-game check (never in the jar): a dev server and a dev client that open Finery, click and take screenshots.
+sourceSets {
+    clientcheck {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
+loom {
+    runs {
+        checkServer {
+            server()
+            name = 'Finery check server'
+            runDir 'run/check-server'
+            source sourceSets.clientcheck
+        }
+        checkClient {
+            client()
+            name = 'Finery check client'
+            runDir 'run/check-client'
+            programArgs '--quickPlayMultiplayer', '127.0.0.1:25566'
+            // Sodium's start-up checks reject the LWJGL that Loom provides in dev; they guard real hardware only.
+            ['issue899', 'issue1486', 'issue2048', 'issue2561'].each { vmArg "-Dsodium.checks.${it}=false" }
+            source sourceSets.clientcheck
+        }
+    }
+}
+
 repositories {
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
     maven { url = 'https://maven.wispforest.io/releases/'; content { includeGroupByRegex 'io\\.wispforest.*' } }
@@ -19,6 +47,8 @@ dependencies {
     // Same versions as the pack (mods/accessories.pw.toml, mods/cloth-config.pw.toml); Accessories needs Cloth Config to start.
     modImplementation 'maven.modrinth:accessories:mee7rWXz'
     modRuntimeOnly 'maven.modrinth:cloth-config:2xQdCMyG'
+    // Accessories' Sodium mixin needs Sodium when an accessory is rendered. Dev only: 0.5.11, as the pack's 0.5.13 is built with Loom 1.9.
+    modRuntimeOnly 'maven.modrinth:sodium:ygf8cVZg'
     // Libraries Accessories nests in its jar (META-INF/jars); Loom does not load nested jars of a Maven mod in dev.
     implementation 'io.wispforest:endec:0.1.8'
     implementation 'io.wispforest.endec:gson:0.1.5'

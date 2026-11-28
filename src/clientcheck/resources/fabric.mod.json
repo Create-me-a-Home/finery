@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "finery_check",
+  "version": "0",
+  "name": "Finery in-game check (test only)",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.cmh.finery.gui.FineryCheckServer"
+    ],
+    "client": [
+      "dev.cmh.finery.gui.FineryCheckClient"
+    ]
+  },
+  "depends": {
+    "accessories": "*"
+  },
+  "mixins": [
+    "finery_check.mixins.json"
+  ]
+}

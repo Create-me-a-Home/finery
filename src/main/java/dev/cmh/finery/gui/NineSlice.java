@@ -25,7 +25,9 @@ public final class NineSlice {
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 if (ws[col] > 0 && hs[row] > 0) {
-                    out.add(new Blit(xs[col], ys[row], ws[col], hs[row], us[col], vs[row], uws[col], vhs[row]));
+                    boolean centre = row == 1 && col == 1 && r.fillU() >= 0;
+                    out.add(centre ? new Blit(xs[col], ys[row], ws[col], hs[row], r.fillU(), r.fillV(), 1, 1)
+                                   : new Blit(xs[col], ys[row], ws[col], hs[row], us[col], vs[row], uws[col], vhs[row]));
                 }
             }
         }
