@@ -10,6 +10,9 @@ public interface PanelHost {
 
     Slot finery$focusedSlot();
 
+    /** The accessories mode panel of this screen, or null when the server has no Finery. */
+    AccessoryPanel finery$panel();
+
     /** A left or right click on a slot, as if the player clicked it. */
     void finery$click(Slot slot, int button);
 }

@@ -55,10 +55,11 @@ public class FineryCheckServer implements ModInitializer {
                     }
                 });
                 // Items tagged as accessories by this test mod (data/accessories/tags/items/*.json).
-                for (Item item : new Item[]{Items.CARVED_PUMPKIN, Items.GLASS_PANE, Items.EMERALD}) {
+                for (Item item : new Item[]{Items.CARVED_PUMPKIN, Items.GLASS_PANE, Items.EMERALD, Items.WHITE_WOOL, Items.BARREL}) {
                     player.getInventory().insertStack(new ItemStack(item));
                 }
                 player.getInventory().insertStack(new ItemStack(Items.GOLD_NUGGET, 3));  // two rings, one to collect
+                player.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));  // +6 armor in the summary
                 LOG.info("FINERYSERVER gave items to {}", player.getName().getString());
             }
         });

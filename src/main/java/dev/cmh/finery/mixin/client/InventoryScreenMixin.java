@@ -48,6 +48,7 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
     @Override public int finery$x() { return this.x; }
     @Override public int finery$y() { return this.y; }
     @Override public Slot finery$focusedSlot() { return this.focusedSlot; }
+    @Override public AccessoryPanel finery$panel() { return finery$panel; }
     @Override public void finery$click(Slot slot, int button) { this.onMouseClick(slot, slot.id, button, SlotActionType.PICKUP); }
 
     @Inject(method = "init", at = @At("TAIL"))

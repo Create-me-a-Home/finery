@@ -49,16 +49,38 @@ public class FineryCheckClient implements ClientModInitializer {
         steps.add(() -> { AccessoryPanel.accessoriesMode = false; client().setScreen(new InventoryScreen(client().player)); });
         steps.add(() -> clickAt(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9));
         steps.add(() -> { check(AccessoryPanel.accessoriesMode, "toggle did not switch to accessories"); shot("finery-1-accessories"); });
-        // Drop on the eye corner of the hat case: carrying an item, the click equips it.
-        steps.add(() -> pick(Items.CARVED_PUMPKIN));
-        steps.add(() -> moveTo(cellX(0) + 14, cellY(0) + 1));
-        steps.add(this::click);
-        steps.add(() -> { check(handler().getCursorStack().isEmpty(), "drop on the eye corner kept the item"); checkWorn("hat", 0, Items.CARVED_PUMPKIN); });
-        // The face has its own case (column 1, row 0).
+        // Shift-click in the accessories mode fills accessories first: the carved pumpkin goes to the hat, not the
+        // free helmet slot.
+        steps.add(() -> quickMove(inventorySlot(Items.CARVED_PUMPKIN)));
+        steps.add(() -> { checkWorn("hat", 0, Items.CARVED_PUMPKIN); check(!handler().slots.get(5).hasStack(), "the pumpkin went to the helmet"); });
+        // Drop on the bubble corner of the empty face case: carrying an item, the click equips it.
         steps.add(() -> pick(Items.GLASS_PANE));
-        steps.add(() -> moveTo(cellX(1) + 8, cellY(0) + 8));
+        steps.add(() -> moveTo(cellX(1) + 14, cellY(0) + 1));
         steps.add(this::click);
-        steps.add(() -> checkWorn("face", 0, Items.GLASS_PANE));
+        steps.add(() -> { check(handler().getCursorStack().isEmpty(), "drop on the bubble corner kept the item"); checkWorn("face", 0, Items.GLASS_PANE); });
+        // The summary adds up the armour too.
+        steps.add(() -> {
+            var rows = ((PanelHost) screen()).finery$panel().effects;
+            rows.forEach(row -> log("summary " + row.text().getString()));
+            check(rows.stream().anyMatch(row -> row.text().getString().contains("+6") && row.text().getString().toLowerCase().contains("armor")), "no +6 armor line in the summary");
+        });
+        // Single place: the cape (wool) is shown; the backpack (barrel) equipped in the same case arrives hidden.
+        steps.add(() -> quickMove(inventorySlot(Items.WHITE_WOOL)));
+        steps.add(() -> quickMove(inventorySlot(Items.BARREL)));
+        steps.add(() -> {
+            checkWorn("cape", 0, Items.WHITE_WOOL);
+            checkWorn("back", 0, Items.BARREL);
+            log("cape shown " + rendered("cape", 0) + ", back shown " + rendered("back", 0));
+            check(rendered("cape", 0) && !rendered("back", 0), "the backpack did not arrive hidden behind the cape");
+        });
+        // Clicking the backpack's orange bubble shows it and hides the cape.
+        steps.add(() -> moveTo(cellX(0) + 8, cellY(1) + 8));
+        steps.add(() -> { Slot back = accessory("back", 0); moveTo(x() + back.x + 14, y() + back.y + 1); });
+        steps.add(() -> { shot("finery-2b-radio"); click(); });
+        steps.add(() -> {
+            log("after radio: cape shown " + rendered("cape", 0) + ", back shown " + rendered("back", 0));
+            check(!rendered("cape", 0) && rendered("back", 0), "the radio did not swap cape and backpack");
+        });
         // Rings: the ring case (column 2, row 1) has two slots. A right click puts one nugget in the case's slot;
         // with one ring slot left free, a drop on the case goes straight into the strip's slot.
         steps.add(() -> pick(Items.GOLD_NUGGET));
@@ -80,10 +102,10 @@ public class FineryCheckClient implements ClientModInitializer {
             check(worn("ring", 0).isOf(Items.GOLD_NUGGET) && worn("ring", 1).isOf(Items.GOLD_NUGGET), "double-click took an equipped ring");
             clickSlot(firstEmptyInventorySlot(), SlotActionType.PICKUP);
         });
-        // Eye: hover the hat (the eye shows on its top-right corner) and click it, with an empty cursor.
+        // Bubble: hover the hat (the bubble shows on its top-right corner) and click it, with an empty cursor.
         steps.add(() -> { renderedBefore = rendered("hat", 0); moveTo(cellX(0) + 14, cellY(0) + 1); });
         steps.add(this::click);
-        steps.add(() -> { boolean now = rendered("hat", 0); log("eye hat rendered " + renderedBefore + " -> " + now); check(now != renderedBefore, "eye did not toggle"); });
+        steps.add(() -> { boolean now = rendered("hat", 0); log("bubble hat rendered " + renderedBefore + " -> " + now); check(now != renderedBefore, "bubble did not toggle"); });
         // Back to the armour.
         steps.add(() -> clickAt(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9));
         steps.add(() -> {
