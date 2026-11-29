@@ -59,6 +59,7 @@ public class FineryCheckServer implements ModInitializer {
                     player.getInventory().insertStack(new ItemStack(item));
                 }
                 player.getInventory().insertStack(new ItemStack(Items.GOLD_NUGGET, 3));  // two rings, one to collect
+                player.getInventory().insertStack(new ItemStack(dev.cmh.finery.item.FineryItems.WHISPERING_AMULET));
                 player.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));  // +6 armor in the summary
                 LOG.info("FINERYSERVER gave items to {}", player.getName().getString());
             }

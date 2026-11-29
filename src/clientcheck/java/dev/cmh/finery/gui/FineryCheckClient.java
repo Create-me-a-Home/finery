@@ -95,6 +95,9 @@ public class FineryCheckClient implements ClientModInitializer {
         steps.add(() -> checkWorn("charm", 0, Items.EMERALD));
         steps.add(() -> quickMove(accessory("charm", 0)));
         steps.add(() -> { check(worn("charm", 0).isEmpty(), "charm not taken back"); check(inventorySlot(Items.EMERALD) != null, "emerald not back in the inventory"); });
+        // Finery's amulet is a charm.
+        steps.add(() -> quickMove(inventorySlot(dev.cmh.finery.item.FineryItems.WHISPERING_AMULET)));
+        steps.add(() -> checkWorn("charm", 0, dev.cmh.finery.item.FineryItems.WHISPERING_AMULET));
         // Double-click collecting nuggets never takes the equipped ring.
         steps.add(() -> clickSlot(inventorySlot(Items.GOLD_NUGGET), SlotActionType.PICKUP));
         steps.add(() -> clickSlot(firstEmptyInventorySlot(), SlotActionType.PICKUP_ALL));
