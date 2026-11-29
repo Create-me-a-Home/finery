@@ -75,6 +75,13 @@ public final class AccessoryPanel {
     static final int OFFSCREEN = -10000;
     /** The toggle: the size of the recipe book button, just right of it (vanilla puts that one at 104,61). */
     public static final int TOGGLE_X = 126, TOGGLE_Y = 61, TOGGLE_W = 20, TOGGLE_H = 18;
+    /** The toggle's texture, in the recipe book button's style: normal at v 0, hovered at v 19. A pack can replace it. */
+    public static final Identifier TOGGLE_TEXTURE = new Identifier("finery", "textures/gui/toggle_button.png");
+
+    /** A button in the recipe book button's style, for the toggle. */
+    public static ButtonWidget toggleButton(int x, int y, ButtonWidget.PressAction onPress) {
+        return new net.minecraft.client.gui.widget.TexturedButtonWidget(x, y, TOGGLE_W, TOGGLE_H, 0, 0, TOGGLE_H + 1, TOGGLE_TEXTURE, TOGGLE_W, 2 * TOGGLE_H + 1, onPress);
+    }
     /** The effects summary, over the crafting area and above the toggle. */
     /** The crafting area painted in the background, covered in the accessories mode (right of column 2, above the toggle). */
     static final int COVER_X = 112, COVER_Y = 4, COVER_W = 60, COVER_H = 55;

@@ -42,10 +42,8 @@ public abstract class CreativeInventoryScreenMixin extends AbstractInventoryScre
     private void finery$addToggle(CallbackInfo ci) {
         finery$toggle = null;
         if (!ClientSlots.active()) return;
-        finery$toggle = this.addDrawableChild(ButtonWidget.builder(Text.empty(), b -> AccessoryPanel.openAccessories(this.client))
-                .dimensions(this.x + TOGGLE_X, this.y + TOGGLE_Y, AccessoryPanel.TOGGLE_W, AccessoryPanel.TOGGLE_H)
-                .tooltip(Tooltip.of(Text.translatable("finery.toggle.accessories")))
-                .build());
+        finery$toggle = this.addDrawableChild(AccessoryPanel.toggleButton(this.x + TOGGLE_X, this.y + TOGGLE_Y, b -> AccessoryPanel.openAccessories(this.client)));
+        finery$toggle.setTooltip(Tooltip.of(Text.translatable("finery.toggle.accessories")));
         finery$toggle.visible = selectedTab.getType() == ItemGroup.Type.INVENTORY;  // then kept up by setSelectedTab
     }
 

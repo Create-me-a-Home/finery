@@ -90,13 +90,11 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
         finery$panel = new AccessoryPanel(this, this.handler);
         finery$hidden.clear();
         finery$owo = FabricLoader.getInstance().isModLoaded("owo") ? new OwoLayers() : null;
-        finery$toggle = this.addDrawableChild(ButtonWidget.builder(Text.empty(), b -> {
-                    finery$panel.toggle(((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen(), finery$recipeButton);
-                    finery$updateToggle();
-                    ClientSlots.sendMode(finery$panel.on());
-                })
-                .dimensions(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y, AccessoryPanel.TOGGLE_W, AccessoryPanel.TOGGLE_H)
-                .build());
+        finery$toggle = this.addDrawableChild(AccessoryPanel.toggleButton(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y, b -> {
+            finery$panel.toggle(((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen(), finery$recipeButton);
+            finery$updateToggle();
+            ClientSlots.sendMode(finery$panel.on());
+        }));
         if (finery$panel.on() && ((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen() && finery$recipeButton != null) {
             finery$recipeButton.onPress();  // the accessories mode has no recipe book
         }
