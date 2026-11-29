@@ -32,7 +32,6 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.Language;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -101,6 +100,10 @@ public final class AccessoryPanel {
     record EffectRow(ItemStack icon, Text text, List<Text> tooltip) {}
 
     List<EffectRow> effects = List.of();
+    /** A drawn line of the summary: long effects wrap onto several lines; the icon goes on the first one. */
+    record EffectLine(EffectRow row, net.minecraft.text.OrderedText text, boolean first) {}
+
+    List<EffectLine> lines = List.of();
     final Map<SlotRef, Cell> cellOf = new HashMap<>();
     /** What each accessory slot held at the last rebuild, to spot newly equipped items (null before the first). */
     Map<SlotRef, String> previousItems;
@@ -174,7 +177,8 @@ public final class AccessoryPanel {
         openCell = openCell == null ? null : cells.stream().filter(c -> c.column() == openCell.column() && c.row() == openCell.row()).findFirst().orElse(null);
         hideNewlyEquipped();
         effects = collectEffects();
-        effectScroll = Math.min(effectScroll, Math.max(0, effects.size() - EFFECTS_H / EFFECT_LINE));
+        lines = wrap(effects);
+        effectScroll = Math.min(effectScroll, Math.max(0, lines.size() - EFFECTS_H / EFFECT_LINE));
     }
 
     boolean shown(SlotRef ref) {
@@ -344,7 +348,7 @@ public final class AccessoryPanel {
 
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
         if (!accessoriesMode || !within(EFFECTS_X, EFFECTS_Y, EFFECTS_W, EFFECTS_H, mouseX - host.finery$x(), mouseY - host.finery$y())) return false;
-        int max = Math.max(0, effects.size() - EFFECTS_H / EFFECT_LINE);
+        int max = Math.max(0, lines.size() - EFFECTS_H / EFFECT_LINE);
         effectScroll = Math.max(0, Math.min(max, effectScroll - (int) Math.signum(amount)));
         return true;
     }
@@ -429,21 +433,34 @@ public final class AccessoryPanel {
         }
         double rx = mouseX - host.finery$x(), ry = mouseY - host.finery$y();
         if (host.finery$focusedSlot() == null && !overOpenStrip(rx, ry) && within(EFFECTS_X, EFFECTS_Y, EFFECTS_W, EFFECTS_H, rx, ry)) {
-            int row = effectScroll + (int) ((ry - EFFECTS_Y) / EFFECT_LINE);
-            if (row < effects.size()) context.drawTooltip(client.textRenderer, effects.get(row).tooltip(), Optional.empty(), mouseX, mouseY);
+            int line = effectScroll + (int) ((ry - EFFECTS_Y) / EFFECT_LINE);
+            if (line < lines.size()) context.drawTooltip(client.textRenderer, lines.get(line).row().tooltip(), Optional.empty(), mouseX, mouseY);
         }
+    }
+
+    /** The summary's rows as drawn lines, at half scale: text wraps to the panel's width instead of being cut. */
+    List<EffectLine> wrap(List<EffectRow> rows) {
+        List<EffectLine> wrapped = new ArrayList<>();
+        for (EffectRow row : rows) {
+            int indent = row.icon() != null ? 18 : 2;  // half-scale pixels: room for the item icon
+            boolean first = true;
+            for (var text : client.textRenderer.wrapLines(row.text(), EFFECTS_W * 2 - indent - 2)) {
+                wrapped.add(new EffectLine(row, text, first));
+                first = false;
+            }
+        }
+        return wrapped;
     }
 
     void drawEffects(DrawContext context, int x, int y) {
         int visible = EFFECTS_H / EFFECT_LINE;
-        for (int i = 0; i < visible && effectScroll + i < effects.size(); i++) {
-            EffectRow line = effects.get(effectScroll + i);
+        for (int i = 0; i < visible && effectScroll + i < lines.size(); i++) {
+            EffectLine line = lines.get(effectScroll + i);
             context.getMatrices().push();
             context.getMatrices().translate(x + EFFECTS_X, y + EFFECTS_Y + i * EFFECT_LINE, 0);
             context.getMatrices().scale(0.5f, 0.5f, 1);
-            if (line.icon() != null) context.drawItem(line.icon(), 0, 0);
-            var trimmed = Language.getInstance().reorder(client.textRenderer.trimToWidth(line.text(), (EFFECTS_W - 10) * 2));
-            context.drawText(client.textRenderer, trimmed, line.icon() != null ? 18 : 2, 4, 0xFFE8E8E8, false);
+            if (line.first() && line.row().icon() != null) context.drawItem(line.row().icon(), 0, 0);
+            context.drawText(client.textRenderer, line.text(), line.row().icon() != null ? 18 : 2, 4, 0xFFE8E8E8, false);
             context.getMatrices().pop();
         }
     }

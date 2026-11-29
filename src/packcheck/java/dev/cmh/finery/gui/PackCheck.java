@@ -76,6 +76,8 @@ public class PackCheck implements ClientModInitializer {
             if (where("minecraft:stick").equals("nowhere")) command("give @s minecraft:stick");
         });
         steps.add(() -> { AccessoryPanel.accessoriesMode = false; client().setScreen(new InventoryScreen(client().player)); });
+        steps.add(() -> { moveTo(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9); log("gui scale " + client().getWindow().getScaleFactor()); });
+        steps.add(() -> shot("market-1-armor"));
         steps.add(() -> {
             logOverlaps();
             shot("pack-1-armor");
@@ -99,6 +101,14 @@ public class PackCheck implements ClientModInitializer {
         }
         steps.add(() -> ((PanelHost) screen()).finery$panel().effects.forEach(row -> log("summary " + row.text().getString())));
         // Marketing captures (cropped later): the cases, an open strip, the single-place radio, the summary's tooltip.
+        // The character from several angles: does each worn item stay in place when the head and body turn?
+        int[][] poses = {{-90, 20}, {0, 20}, {90, 20}, {0, -60}, {0, 110}};
+        for (int i = 0; i < poses.length; i++) {
+            int[] pose = poses[i];
+            String name = "pose-" + i;
+            steps.add(() -> moveTo(x() + 51 + pose[0], y() + 20 + pose[1]));
+            steps.add(() -> shot(name));
+        }
         steps.add(() -> moveTo(x() - 40, y() + 120));
         steps.add(() -> shot("market-2-accessories"));
         steps.add(() -> hoverCell(2, 1));
@@ -143,7 +153,7 @@ public class PackCheck implements ClientModInitializer {
             client().setScreen(new net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen(client().player, client().player.networkHandler.getEnabledFeatures(), false));
             selectInventoryTab();
         });
-        steps.add(() -> shot("market-6-creative"));
+        steps.add(() -> { parkMouse(); shot("market-6-creative"); });
         steps.add(() -> {
             client().setScreen(null);
             command("gamemode survival");
@@ -161,6 +171,12 @@ public class PackCheck implements ClientModInitializer {
         steps.add(this::logOthers);
         steps.add(() -> hoverCell(2, 1));
         steps.add(() -> shot("pack-5-vanilla"));
+        steps.add(() -> moveTo(x() - 40, y() + 120));
+        steps.add(() -> shot("market-v-accessories"));
+        steps.add(() -> hoverCell(0, 1));
+        steps.add(() -> shot("market-v-radio"));
+        steps.add(() -> moveTo(x() + AccessoryPanel.EFFECTS_X + 12, y() + AccessoryPanel.EFFECTS_Y + 2));
+        steps.add(() -> shot("market-v-summary"));
         steps.add(() -> { AccessoryPanel.accessoriesMode = false; client().setScreen(new InventoryScreen(client().player)); });
         steps.add(() -> { moveTo(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9); shot("market-1-armor-vanilla"); });
         steps.add(() -> { AccessoryPanel.accessoriesMode = true; client().setScreen(new InventoryScreen(client().player)); });
@@ -334,6 +350,13 @@ public class PackCheck implements ClientModInitializer {
             }
         }
         throw new IllegalStateException("cannot select the creative inventory tab");
+    }
+
+    /** Moves the pointer to the screen's top-left corner, away from any slot (for clean captures). */
+    static void parkMouse() {
+        setMouse("x", "field_1795", 2);
+        setMouse("y", "field_1794", 2);
+        client().currentScreen.mouseMoved(1, 1);
     }
 
     void hoverCell(int column, int row) {
