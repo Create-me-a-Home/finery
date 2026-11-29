@@ -65,11 +65,11 @@ jobs:
           existing=$(curl -fsS -H "Authorization: $MODRINTH_TOKEN" "$api/project/$MODRINTH_PROJECT_ID/version" \
             | jq --arg v "$VERSION" '[.[] | select(.version_number == $v)] | length')
           if [ "$existing" != "0" ]; then echo "Modrinth: $VERSION existe deja, ignore."; exit 0; fi
-          # P7dR8mSH = Fabric API
+          # P7dR8mSH = Fabric API, jtmvUHXj = Accessories
           data=$(jq -n --arg p "$MODRINTH_PROJECT_ID" --arg v "$VERSION" --arg t "$TYPE" --rawfile c release-notes.md '{
             project_id: $p, name: $v, version_number: $v, changelog: $c,
             game_versions: ["1.20.1"], loaders: ["fabric"], version_type: $t, featured: true,
-            dependencies: [{project_id: "P7dR8mSH", dependency_type: "required"}],
+            dependencies: [{project_id: "P7dR8mSH", dependency_type: "required"}, {project_id: "jtmvUHXj", dependency_type: "required"}],
             file_parts: ["file"], primary_file: "file"}')
           curl -fsS -X POST "$api/version" -H "Authorization: $MODRINTH_TOKEN" \
             -F "data=$data;type=application/json" -F "file=@$FILE;type=application/java-archive" \
