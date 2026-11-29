@@ -2,6 +2,4 @@
 
 ## 0.1.0
 
-- First release: a modern screen for Accessories, with one slot per body part that unfolds into its hidden slots, an eye to hide what you wear, an Appearance mode for cosmetics, and a summary of active effects.
-- Place the inventory tab clear of existing buttons, including Questlog.
-- Arrange the character and accessory groups like the vanilla inventory, with active effects at the left.
+- First release: Accessories slots in the vanilla inventory. A button switches Armor and Accessories in place; twelve cases by body part unfold their other slots in a strip; other mods' slots join the case they stand for; a green, orange or red bubble shows what is worn visibly, with one item at a time in single-place cases; the crafting area adds up the effects of everything worn. Client and server mod.

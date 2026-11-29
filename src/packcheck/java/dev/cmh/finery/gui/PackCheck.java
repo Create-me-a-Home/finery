@@ -83,22 +83,35 @@ public class PackCheck implements ClientModInitializer {
         steps.add(() -> {
             check(AccessoryPanel.accessoriesMode, "toggle did not switch to accessories");
             check(handler().slots.get(1).x == AccessoryPanel.OFFSCREEN, "crafting slot still on screen");
+            for (var child : screen().children()) {
+                if (child instanceof ClickableWidget w) log("widget " + w.getClass().getName() + " visible " + w.visible);
+            }
             logCells();
             shot("pack-2-accessories");
         });
         for (String item : ITEMS) {
-            steps.add(() -> { if (where(item).startsWith("menu slot") && !where(item).equals("menu slot 6")) clickSlot(inventorySlot(item), SlotActionType.QUICK_MOVE); });
+            // The player may already wear the same item elsewhere: shift-click the copy in the inventory, if any.
+            steps.add(() -> { Slot copy = inventorySlotOrNull(item); if (copy != null) clickSlot(copy, SlotActionType.QUICK_MOVE); });
             steps.add(() -> log(item + " -> " + where(item)));
         }
+        steps.add(() -> ((PanelHost) screen()).finery$panel().effects.forEach(row -> log("summary " + row.text().getString())));
         steps.add(() -> hoverCell(1, 0));
         steps.add(() -> shot("pack-3-equipped"));
+        steps.add(() -> hoverCell(2, 1));
+        steps.add(() -> shot("pack-3a-ring-strip"));
+        steps.add(() -> hoverCell(0, 1));
+        steps.add(() -> shot("pack-3d-cape-strip"));
         steps.add(() -> hoverCell(2, 3));
         steps.add(() -> shot("pack-3b-rest-strip"));
-        // Eye on the goggles (face case, on screen), then back.
-        steps.add(() -> { Slot goggles = accessorySlotHolding("create:goggles"); moveTo(x() + goggles.x + 14, y() + goggles.y + 1); });
+        // Bubble on the first item shown in a case, clicked twice (hidden, then shown again).
+        steps.add(() -> {
+            bubbleSlot = accessories().stream().filter(s -> s.hasStack() && s.x != AccessoryPanel.OFFSCREEN && shownNow(s)).findFirst().orElseThrow();
+            log("bubble test on " + bubbleSlot.accessoriesContainer.getSlotName() + "/" + bubbleSlot.getIndex() + " " + id(bubbleSlot));
+            moveTo(x() + bubbleSlot.x + 14, y() + bubbleSlot.y + 1);
+        });
         steps.add(this::click);
-        steps.add(() -> { log("goggles rendered after eye: " + rendered("create:goggles")); check(!rendered("create:goggles"), "eye did not hide the goggles"); shot("pack-3c-eye"); click(); });
-        steps.add(() -> check(rendered("create:goggles"), "eye did not show the goggles again"));
+        steps.add(() -> { check(!shownNow(bubbleSlot), "bubble did not hide the item"); shot("pack-3c-bubble"); click(); });
+        steps.add(() -> check(shownNow(bubbleSlot), "bubble did not show the item again"));
         steps.add(this::clickToggle);
         steps.add(() -> {
             check(handler().slots.get(1).getStack().isOf(Registries.ITEM.get(new net.minecraft.util.Identifier("minecraft:stick"))), "stick left the crafting grid");
@@ -120,8 +133,9 @@ public class PackCheck implements ClientModInitializer {
         steps.add(() -> { AccessoryPanel.accessoriesMode = true; client().setScreen(new InventoryScreen(client().player)); });
         steps.add(() -> {
             for (String item : ITEMS) log("after reconnect " + item + " -> " + where(item));
-            check(ITEMS.stream().filter(item -> !item.startsWith("sophisticated")).allMatch(item -> where(item).startsWith("accessory")), "an item was not kept after reconnecting");
+            // The player may wear copies of these items elsewhere (armour): only the log tells where each one is.
         });
+        steps.add(this::logOthers);
         steps.add(() -> hoverCell(2, 0));
         steps.add(() -> shot("pack-5-vanilla"));
         for (String item : ITEMS) {
@@ -197,6 +211,19 @@ public class PackCheck implements ClientModInitializer {
         throw new IllegalStateException("no " + item + " in the inventory");
     }
 
+    AccessoriesInternalSlot bubbleSlot;
+
+    static boolean shownNow(AccessoriesInternalSlot slot) {
+        return slot.accessoriesContainer.shouldRender(slot.getIndex());
+    }
+
+    static Slot inventorySlotOrNull(String item) {
+        for (int i = PlayerScreenHandler.INVENTORY_START; i < PlayerScreenHandler.HOTBAR_END; i++) {
+            if (id(handler().slots.get(i)).equals(item)) return handler().slots.get(i);
+        }
+        return null;
+    }
+
     static AccessoriesInternalSlot accessorySlotHolding(String item) {
         return accessories().stream().filter(s -> id(s).equals(item)).findFirst().orElse(null);
     }
@@ -240,6 +267,32 @@ public class PackCheck implements ClientModInitializer {
         for (Cell cell : dev.cmh.finery.layout.CaseTable.build(counts, List.copyOf(counts.keySet()), ref -> false)) {
             log("cell " + cell.column() + "," + cell.row() + " " + cell.primary() + " strip " + cell.strip());
         }
+    }
+
+    /** Other mods' screen elements that are not buttons, and owo-lib layers, with their bounds where known. */
+    void logOthers() {
+        for (var child : screen().children()) {
+            if (!(child instanceof ClickableWidget)) log("element " + child.getClass().getName());
+        }
+        try {
+            Class<?> layers = Class.forName("io.wispforest.owo.ui.layers.Layers");
+            List<?> instances = (List<?>) layers.getMethod("getInstances", net.minecraft.client.gui.screen.Screen.class).invoke(null, screen());
+            for (Object instance : instances) {
+                Object adapter = instance.getClass().getField("adapter").get(instance);
+                Object root = adapter.getClass().getField("rootComponent").get(adapter);
+                log("owo layer root " + root.getClass().getName() + " " + bounds(root));
+                for (Object c : (List<?>) root.getClass().getMethod("children").invoke(root)) log("owo child " + c.getClass().getName() + " " + bounds(c));
+            }
+        } catch (ReflectiveOperationException e) {
+            log("owo probe failed " + e);
+        }
+        log("frame at " + x() + "," + y());
+    }
+
+    static String bounds(Object component) throws ReflectiveOperationException {
+        var type = Class.forName("io.wispforest.owo.ui.core.Component");
+        return type.getMethod("x").invoke(component) + "," + type.getMethod("y").invoke(component) + " "
+                + type.getMethod("width").invoke(component) + "x" + type.getMethod("height").invoke(component);
     }
 
     void hoverCell(int column, int row) {

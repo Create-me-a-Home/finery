@@ -1,15 +1,19 @@
 # Finery
 
-A modern screen for [Accessories](https://modrinth.com/mod/accessories), made for the [Create Me a Home](https://modrinth.com/modpack/create-me-a-home) modpack (Fabric, Minecraft 1.20.1, client side).
+[Accessories](https://modrinth.com/mod/accessories) slots in the vanilla inventory, made for the [Create Me a Home](https://modrinth.com/modpack/create-me-a-home) modpack (Fabric, Minecraft 1.20.1).
 
-- Your character appears on the left, with one slot per body part on the right. A body part with several slots (hat and face on the head, rings and gloves on the hands) unfolds them in a strip when you hover it or drag an item over it.
+- A button next to the recipe book switches the inventory between Armor and Accessories, in place: no other screen to open, no wait for the server.
+- In the accessories mode, twelve cases take the place of the armour and sit beside your character, each at the height of its body part: hat, cape and back, belt, shoes; face, necklace, charm, anklet; hands, rings, wrists, and everything else. A case with several slots (two rings, cape and back) unfolds them in a strip when you hover it or drag an item over it. Other mods' slots join the case they stand for (the Aether's rings with the rings, its gloves with the hands; Trinkets slots by body part).
+- Dropping an item on a case puts it in the only free slot that takes it. Shift-click fills accessories first in the accessories mode, armour first in the armour mode.
+- A bubble on each item shows whether your character wears it visibly: green shown, orange hidden behind another item of the same place, red hidden. Cases that are a single place on the character (hat, cape and back, face, necklace, hands, shoes) show one item at a time: click an orange bubble to show that item instead.
+- The crafting area adds up the effects of everything you wear, armour included ("+10 Armor"); hover a line to see which items give it.
+- In the accessories mode, other mods' buttons over the cases are hidden (they come back with the armour).
 - No text on screen: empty slots show what they take, and names are in the tooltips.
-- An eye on each slot hides what you wear without unequipping it.
-- Appearance mode: the same slots hold the cosmetic items, and your character shows the result.
-- A summary of the active effects of what you wear.
-- It takes the look of your resource pack: its frame, slots and tab are cut from the inventory textures in use. A resource pack can also style Finery directly with `assets/finery/textures/gui/*.png`.
+- It takes the look of your resource pack: slots and strips are cut from the inventory texture in use. A resource pack can also style Finery directly with `assets/finery/textures/gui/*.png`.
 
-Accessories stays the engine: Finery only replaces its screen, so every mod that uses Accessories, Curios or Trinkets slots keeps working.
+Accessories stays the engine and the storage: Finery adds Accessories' own slots to the inventory menu, so every mod that uses Accessories, Curios or Trinkets slots keeps working. Accessories' key opens the inventory in the accessories mode; the creative inventory keeps Accessories' own screen.
+
+Finery is needed on both the client and the server. When one side does not have it, the inventory stays vanilla and Accessories works as before.
 
 Requires Fabric API and Accessories 1.0.0-beta.49 or newer.
 

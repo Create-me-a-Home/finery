@@ -11,7 +11,8 @@
     "client.AccessoriesClientMixin",
     "client.ClientSlotGuardMixin",
     "client.CreativeInventoryScreenMixin",
-    "client.InventoryScreenMixin"
+    "client.InventoryScreenMixin",
+    "client.QuestlogButtonMixin"
   ],
   "injectors": {
     "defaultRequire": 1

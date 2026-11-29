@@ -1,41 +1,41 @@
 package dev.cmh.finery.client;
 
-import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Component;
+import io.wispforest.owo.ui.core.ParentComponent;
 import io.wispforest.owo.ui.layers.Layers;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ClickableWidget;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Takes owo-lib layer components (such as Numismatic Overhaul's purse) off an area of a screen, and puts them back.
- * Loaded only when owo-lib is installed.
+ * Hides the owo-lib layer buttons over an area of a screen (such as Numismatic Overhaul's purse), and shows them
+ * again. Loaded only when owo-lib is installed.
  */
 public final class OwoLayers {
-    private final List<Runnable> restore = new ArrayList<>();
+    private final List<ClickableWidget> hidden = new ArrayList<>();
 
-    /** Removes the layer components that overlap the area (screen coordinates); nothing if already done. */
     public void hide(Screen screen, int x, int y, int width, int height) {
-        if (!restore.isEmpty()) return;
         for (var instance : Layers.getInstances(screen)) {
-            if (!(instance.adapter.rootComponent instanceof FlowLayout root)) continue;
-            for (Component child : new ArrayList<>(root.children())) {
-                if (child.x() < x + width && child.x() + child.width() > x && child.y() < y + height && child.y() + child.height() > y) {
-                    int index = root.children().indexOf(child);
-                    root.removeChild(child);
-                    restore.add(() -> {
-                        root.child(Math.min(index, root.children().size()), child);
-                        instance.dispatchLayoutUpdates();
-                    });
-                }
+            hide(instance.adapter.rootComponent, x, y, width, height);
+        }
+    }
+
+    private void hide(ParentComponent parent, int x, int y, int width, int height) {
+        for (Component child : parent.children()) {
+            if (child instanceof ParentComponent nested) {
+                hide(nested, x, y, width, height);
+            } else if (child instanceof ClickableWidget button && button.visible  // owo buttons are vanilla widgets
+                    && child.x() < x + width && child.x() + child.width() > x && child.y() < y + height && child.y() + child.height() > y) {
+                button.visible = false;
+                hidden.add(button);
             }
         }
     }
 
     public void restore() {
-        // Put back in reverse order so each component returns to its own index.
-        for (int i = restore.size() - 1; i >= 0; i--) restore.get(i).run();
-        restore.clear();
+        hidden.forEach(button -> button.visible = true);
+        hidden.clear();
     }
 }
