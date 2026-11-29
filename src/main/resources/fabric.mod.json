@@ -11,8 +11,11 @@
     "homepage": "https://modrinth.com/modpack/create-me-a-home"
   },
   "license": "GPL-3.0-only",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
+    "main": [
+      "dev.cmh.finery.Finery"
+    ],
     "client": [
       "dev.cmh.finery.FineryClient"
     ]
