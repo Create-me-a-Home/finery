@@ -13,6 +13,16 @@ Accessories stays the engine: Finery only replaces its screen, so every mod that
 
 Requires Fabric API and Accessories 1.0.0-beta.49 or newer.
 
+## Screenshots
+
+Vanilla inventory textures:
+
+![Finery with vanilla inventory textures](docs/screenshots/vanilla.png)
+
+Create Style Interface resource pack:
+
+![Finery with Create Style Interface](docs/screenshots/create-style.png)
+
 ## Building
 
 Requires Java 17.

@@ -63,7 +63,7 @@ public class FineryCheckClient implements ClientModInitializer {
         steps.add(() -> clickAt(originX(screen()) + FineryScreen.HANGER_X + 5, originY(screen()) + FineryScreen.HANGER_Y + 5));
         steps.add(() -> log("appearance back " + screen().appearance));
         // Tab: Finery -> inventory (Accessories' button gone) -> Finery.
-        steps.add(() -> clickAt(originX(screen()) + ToggleTab.LEFT + 13, originY(screen()) - 14));
+        steps.add(() -> clickAt(originX(screen()) + ToggleTab.left() + 13, originY(screen()) - 14));
         steps.add(() -> {
             var s = MinecraftClient.getInstance().currentScreen;
             long buttons = s == null ? -1 : s.children().stream().filter(e -> e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getWidth() == 8 && b.getHeight() == 8).count();
@@ -73,7 +73,7 @@ public class FineryCheckClient implements ClientModInitializer {
         steps.add(() -> {
             var s = MinecraftClient.getInstance().currentScreen;
             int ox = (s.width - 176) / 2, oy = (s.height - 166) / 2;
-            s.mouseClicked(ox + ToggleTab.LEFT + 13, oy - 14, 0);
+            s.mouseClicked(ox + ToggleTab.left() + 13, oy - 14, 0);
         });
         steps.add(() -> log("tab back -> " + screenName()));
         steps.add(() -> MinecraftClient.getInstance().player.closeHandledScreen());

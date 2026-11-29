@@ -19,10 +19,16 @@ public final class ToggleTab {
     // A slot icon: Accessories stitches its slot icons (not its group icons) into the block atlas.
     static final Identifier ACCESSORY_ICON = new Identifier("accessories", "gui/slot/ring");
 
+    private static int left = LEFT;
+
     private ToggleTab() {}
 
+    public static int left() { return left; }
+
+    public static void setLeft(int value) { left = value; }
+
     public static boolean contains(int frameX, int frameY, double mouseX, double mouseY) {
-        int x = frameX + LEFT, y = frameY - RISE;
+        int x = frameX + left, y = frameY - RISE;
         return mouseX >= x && mouseX < x + WIDTH && mouseY >= y && mouseY < frameY;
     }
 
@@ -30,7 +36,7 @@ public final class ToggleTab {
     public static void draw(DrawContext context, int frameX, int frameY, boolean toFinery) {
         MinecraftClient client = MinecraftClient.getInstance();
         TextureRegion tab = GuiTextures.resolve(Element.TAB_ACTIVE, id -> client.getResourceManager().getResource(new Identifier(id)).isPresent());
-        int x = frameX + LEFT, y = frameY - RISE;
+        int x = frameX + left, y = frameY - RISE;
         int w = tab.textureWidth() == 0 ? WIDTH : tab.width(), h = tab.textureHeight() == 0 ? HEIGHT : tab.height();
         context.drawTexture(new Identifier(tab.texture()), x, y, WIDTH, HEIGHT, tab.u(), tab.v(), w, h,
                 tab.textureWidth() == 0 ? WIDTH : tab.textureWidth(), tab.textureHeight() == 0 ? HEIGHT : tab.textureHeight());
