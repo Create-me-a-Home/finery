@@ -14,34 +14,21 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "dev.cmh.finery.Finery",
-      "io.wispforest.tclayer.TCLayer"
+      "dev.cmh.finery.Finery"
     ],
     "client": [
       "dev.cmh.finery.FineryClient"
-    ],
-    "cardinal-components-entity": [
-      "dev.emi.trinkets.api.TrinketsApi"
     ]
   },
   "mixins": [
-    "finery.mixins.json",
-    "accessories-tclayer.mixins.json"
+    "finery.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "fabric-api": "*",
     "minecraft": "1.20.1",
     "java": ">=17",
-    "accessories": ">=1.0.0-beta.49",
-    "cardinal-components-base": ">=3.0.0-0",
-    "cardinal-components-entity": ">=3.0.0-0"
-  },
-  "provides": [
-    "trinkets"
-  ],
-  "breaks": {
-    "tclayer": "*"
+    "accessories": ">=1.0.0-beta.49"
   },
   "contributors": [
     {
@@ -62,10 +49,5 @@
         "sources": "https://github.com/malcolmriley/unused-textures"
       }
     }
-  ],
-  "custom": {
-    "cardinal-components": [
-      "trinkets:trinkets"
-    ]
-  }
+  ]
 }

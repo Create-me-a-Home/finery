@@ -36,7 +36,10 @@ import java.util.function.BooleanSupplier;
  */
 public class PackCheck implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("finery_packcheck");
-    static final List<String> ITEMS = List.of("aether:zanite_ring", "aether:diamond_gloves", "create:goggles", "sophisticatedbackpacks:backpack");
+    // The backpack before the cape: the cape then arrives hidden behind it (single-place case). The wrench and the
+    // clipboard are accessories only through Extra Trinkets' Trinkets tags: they test the Trinkets layer in Finery.
+    static final List<String> ITEMS = List.of("aether:zanite_ring", "aether:diamond_gloves", "create:goggles", "sophisticatedbackpacks:backpack",
+            "aether:red_cape", "create:wrench", "create:clipboard");
     final List<Runnable> steps = new ArrayList<>();
     int wait = 300;
     double mouseX, mouseY;
@@ -95,6 +98,15 @@ public class PackCheck implements ClientModInitializer {
             steps.add(() -> log(item + " -> " + where(item)));
         }
         steps.add(() -> ((PanelHost) screen()).finery$panel().effects.forEach(row -> log("summary " + row.text().getString())));
+        // Marketing captures (cropped later): the cases, an open strip, the single-place radio, the summary's tooltip.
+        steps.add(() -> moveTo(x() - 40, y() + 120));
+        steps.add(() -> shot("market-2-accessories"));
+        steps.add(() -> hoverCell(2, 1));
+        steps.add(() -> shot("market-3-strip"));
+        steps.add(() -> hoverCell(0, 1));
+        steps.add(() -> shot("market-4-radio"));
+        steps.add(() -> moveTo(x() + AccessoryPanel.EFFECTS_X + 12, y() + AccessoryPanel.EFFECTS_Y + 2));
+        steps.add(() -> shot("market-5-summary"));
         steps.add(() -> hoverCell(1, 0));
         steps.add(() -> shot("pack-3-equipped"));
         steps.add(() -> hoverCell(2, 1));
@@ -124,6 +136,17 @@ public class PackCheck implements ClientModInitializer {
             check(client().currentScreen instanceof InventoryScreen && AccessoryPanel.accessoriesMode, "accessories key did not open the accessories mode");
             shot("pack-4-key");
             client().player.closeHandledScreen();
+        });
+        // Creative: the inventory tab's toggle.
+        steps.add(() -> command("gamemode creative"));
+        steps.add(() -> {
+            client().setScreen(new net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen(client().player, client().player.networkHandler.getEnabledFeatures(), false));
+            selectInventoryTab();
+        });
+        steps.add(() -> shot("market-6-creative"));
+        steps.add(() -> {
+            client().setScreen(null);
+            command("gamemode survival");
             write(read() + System.lineSeparator() + "phase2");
         });
     }
@@ -136,8 +159,11 @@ public class PackCheck implements ClientModInitializer {
             // The player may wear copies of these items elsewhere (armour): only the log tells where each one is.
         });
         steps.add(this::logOthers);
-        steps.add(() -> hoverCell(2, 0));
+        steps.add(() -> hoverCell(2, 1));
         steps.add(() -> shot("pack-5-vanilla"));
+        steps.add(() -> { AccessoryPanel.accessoriesMode = false; client().setScreen(new InventoryScreen(client().player)); });
+        steps.add(() -> { moveTo(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9); shot("market-1-armor-vanilla"); });
+        steps.add(() -> { AccessoryPanel.accessoriesMode = true; client().setScreen(new InventoryScreen(client().player)); });
         for (String item : ITEMS) {
             steps.add(() -> { Slot slot = accessorySlotHolding(item); if (slot != null) clickSlot(slot, SlotActionType.QUICK_MOVE); });
         }
@@ -293,6 +319,21 @@ public class PackCheck implements ClientModInitializer {
         var type = Class.forName("io.wispforest.owo.ui.core.Component");
         return type.getMethod("x").invoke(component) + "," + type.getMethod("y").invoke(component) + " "
                 + type.getMethod("width").invoke(component) + "x" + type.getMethod("height").invoke(component);
+    }
+
+    /** Selects the creative inventory tab (setSelectedTab is private; yarn name in dev, intermediary in the game). */
+    static void selectInventoryTab() {
+        var group = Registries.ITEM_GROUP.stream().filter(g -> g.getType() == net.minecraft.item.ItemGroup.Type.INVENTORY).findFirst().orElseThrow();
+        for (String name : List.of("setSelectedTab", "method_2466")) {
+            try {
+                var method = net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen.class.getDeclaredMethod(name, net.minecraft.item.ItemGroup.class);
+                method.setAccessible(true);
+                method.invoke(client().currentScreen, group);
+                return;
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        throw new IllegalStateException("cannot select the creative inventory tab");
     }
 
     void hoverCell(int column, int row) {

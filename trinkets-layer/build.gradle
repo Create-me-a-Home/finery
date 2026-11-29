@@ -1,0 +1,40 @@
+// Finery's Trinkets layer: TCLayer (the Trinkets compatibility layer for Accessories, by Blodhgarm, MIT) with the
+// Trinkets API (by Emi, MIT), converted to Yarn names. Its own small mod, nested in Finery's jar, so that it
+// provides "trinkets" at the Trinkets version mods ask for.
+plugins {
+    id 'fabric-loom'
+}
+
+version = project.trinkets_layer_version
+group = 'dev.cmh'
+base { archivesName = 'finery-trinkets-layer' }
+
+repositories {
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://maven.ladysnake.org/releases'; content { includeGroup 'dev.onyxstudios.cardinal-components-api' } }
+    maven { url = 'https://maven.wispforest.io/releases/'; content { includeGroupByRegex 'io\\.wispforest.*' } }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings 'net.fabricmc:yarn:1.20.1+build.10:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.16.0'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+    modImplementation 'maven.modrinth:accessories:mee7rWXz'
+    compileOnly 'io.wispforest:endec:0.1.8'
+    // Trinkets data is stored with Cardinal Components, nested in this mod's jar.
+    include modImplementation('dev.onyxstudios.cardinal-components-api:cardinal-components-base:5.2.2')
+    include modImplementation('dev.onyxstudios.cardinal-components-api:cardinal-components-entity:5.2.2')
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+    from(rootProject.file('LICENSE-TCLayer'))
+    from(rootProject.file('LICENSE-Trinkets'))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}

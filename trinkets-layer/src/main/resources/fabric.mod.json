@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "finery_trinkets",
+  "version": "${version}",
+  "name": "Finery Trinkets Layer",
+  "description": "Mods made for Trinkets work with Accessories: TCLayer, the Trinkets compatibility layer for Accessories by Blodhgarm, with the Trinkets API by Emi, maintained inside Finery.",
+  "authors": [
+    "Blodhgarm"
+  ],
+  "contributors": [
+    { "name": "Emi", "contact": { "sources": "https://github.com/emilyploszaj/trinkets" } },
+    { "name": "C4", "contact": { "github": "https://github.com/TheIllusiveC4" } },
+    { "name": "Peyrlac (maintenance in Finery)", "contact": { "homepage": "https://modrinth.com/modpack/create-me-a-home" } }
+  ],
+  "contact": {
+    "sources": "https://github.com/wisp-forest/accessories"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "provides": [
+    "trinkets"
+  ],
+  "entrypoints": {
+    "main": [
+      "io.wispforest.tclayer.TCLayer"
+    ],
+    "cardinal-components-entity": [
+      "dev.emi.trinkets.api.TrinketsApi"
+    ]
+  },
+  "mixins": [
+    "accessories-tclayer.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "1.20.1",
+    "cardinal-components-base": ">=3.0.0-0",
+    "cardinal-components-entity": ">=3.0.0-0",
+    "accessories": ">=1.0.0-beta.49"
+  },
+  "breaks": {
+    "tclayer": "*"
+  },
+  "custom": {
+    "cardinal-components": [
+      "trinkets:trinkets"
+    ],
+    "modmenu": {
+      "parent": "finery"
+    }
+  }
+}

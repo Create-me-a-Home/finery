@@ -52,9 +52,11 @@ dependencies {
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
     // Same versions as the pack (mods/accessories.pw.toml, mods/cloth-config.pw.toml); Accessories needs Cloth Config to start.
     modImplementation 'maven.modrinth:accessories:mee7rWXz'
-    // The Trinkets compatibility layer (TCLayer, included in Finery) stores Trinkets data with Cardinal Components.
-    include modImplementation('dev.onyxstudios.cardinal-components-api:cardinal-components-base:5.2.2')
-    include modImplementation('dev.onyxstudios.cardinal-components-api:cardinal-components-entity:5.2.2')
+    // Finery's Trinkets layer (TCLayer, trinkets-layer/), nested in Finery's jar; in dev, its classes and Cardinal Components.
+    include project(':trinkets-layer')
+    implementation project(path: ':trinkets-layer', configuration: 'namedElements')
+    modImplementation 'dev.onyxstudios.cardinal-components-api:cardinal-components-base:5.2.2'
+    modImplementation 'dev.onyxstudios.cardinal-components-api:cardinal-components-entity:5.2.2'
     // owo-lib, when installed: Finery moves its layers (Numismatic Overhaul's purse) off the accessories mode.
     modCompileOnly('io.wispforest:owo-lib:0.11.2+1.20') { transitive = false }
     modRuntimeOnly 'maven.modrinth:cloth-config:2xQdCMyG'
