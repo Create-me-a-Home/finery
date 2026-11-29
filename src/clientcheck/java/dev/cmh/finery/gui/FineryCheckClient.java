@@ -95,6 +95,15 @@ public class FineryCheckClient implements ClientModInitializer {
         steps.add(() -> checkWorn("charm", 0, Items.EMERALD));
         steps.add(() -> quickMove(accessory("charm", 0)));
         steps.add(() -> { check(worn("charm", 0).isEmpty(), "charm not taken back"); check(inventorySlot(Items.EMERALD) != null, "emerald not back in the inventory"); });
+        // An item that is a trinket only through a Trinkets tag (chest/necklace) goes to the necklace slot, and the
+        // Trinkets API sees it: Trinkets mods work through the layer Finery includes.
+        steps.add(() -> quickMove(inventorySlot(Items.FEATHER)));
+        steps.add(() -> {
+            checkWorn("necklace", 0, Items.FEATHER);
+            boolean seen = dev.emi.trinkets.api.TrinketsApi.getTrinketComponent(client().player).map(c -> c.isEquipped(Items.FEATHER)).orElse(false);
+            log("trinkets api sees the feather: " + seen);
+            check(seen, "the Trinkets API does not see the equipped feather");
+        });
         // Finery's amulet is a charm.
         steps.add(() -> quickMove(inventorySlot(dev.cmh.finery.item.FineryItems.WHISPERING_AMULET)));
         steps.add(() -> checkWorn("charm", 0, dev.cmh.finery.item.FineryItems.WHISPERING_AMULET));

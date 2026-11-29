@@ -3,7 +3,7 @@
   "id": "finery",
   "version": "${version}",
   "name": "Finery",
-  "description": "Accessories slots in the vanilla inventory: a button switches Armor and Accessories in place, cases by body part unfold their other slots, an eye hides what you wear, and the crafting area shows the effects of what you wear. It takes the look of your resource pack. Needed on client and server.",
+  "description": "Accessories slots in the vanilla inventory, and Trinkets mods without Trinkets: a button switches Armor and Accessories in place, cases by body part unfold their other slots, bubbles show what is worn visibly, and the crafting area adds up the effects of what you wear. Includes TCLayer, the Trinkets compatibility layer for Accessories (by Blodhgarm, MIT), so mods made for Trinkets work with Accessories. Needed on client and server.",
   "authors": [
     "Peyrlac"
   ],
@@ -14,20 +14,58 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "dev.cmh.finery.Finery"
+      "dev.cmh.finery.Finery",
+      "io.wispforest.tclayer.TCLayer"
     ],
     "client": [
       "dev.cmh.finery.FineryClient"
+    ],
+    "cardinal-components-entity": [
+      "dev.emi.trinkets.api.TrinketsApi"
     ]
   },
   "mixins": [
-    "finery.mixins.json"
+    "finery.mixins.json",
+    "accessories-tclayer.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "fabric-api": "*",
     "minecraft": "1.20.1",
     "java": ">=17",
-    "accessories": ">=1.0.0-beta.49"
+    "accessories": ">=1.0.0-beta.49",
+    "cardinal-components-base": ">=3.0.0-0",
+    "cardinal-components-entity": ">=3.0.0-0"
+  },
+  "provides": [
+    "trinkets"
+  ],
+  "breaks": {
+    "tclayer": "*"
+  },
+  "contributors": [
+    {
+      "name": "Blodhgarm (Trinkets compat layer for Accessories, TCLayer)",
+      "contact": {
+        "sources": "https://github.com/wisp-forest/accessories"
+      }
+    },
+    {
+      "name": "Emi (Trinkets API)",
+      "contact": {
+        "sources": "https://github.com/emilyploszaj/trinkets"
+      }
+    },
+    {
+      "name": "malcolmriley (Whispering Amulet texture)",
+      "contact": {
+        "sources": "https://github.com/malcolmriley/unused-textures"
+      }
+    }
+  ],
+  "custom": {
+    "cardinal-components": [
+      "trinkets:trinkets"
+    ]
   }
 }

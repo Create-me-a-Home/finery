@@ -22,6 +22,13 @@ The artistic direction of this work (style, palettes, shapes, compositions, choi
 shown and how) is Peyrlac's. Parts made by other authors keep their own licenses and are
 credited in the README or in the NOTICE files of this repository:
 
+- The Trinkets compatibility layer for Accessories (TCLayer 3.8.1-beta.14, by Blodhgarm, from
+  https://github.com/wisp-forest/accessories, branch 1.20.1-Backport, module tclayer): the code under
+  src/main/java/io/wispforest/tclayer and src/main/java/dev/emi/trinkets/compat, its mixins and data,
+  converted to Yarn names. MIT License, Copyright (c) 2024 Wisp Forest: see LICENSE-TCLayer.
+- The Trinkets API it implements (src/main/java/dev/emi/trinkets outside compat), originally from
+  Trinkets by Emi (https://github.com/emilyploszaj/trinkets). MIT License, Copyright (c) 2019 Emily
+  Rose Ploszaj: see LICENSE-Trinkets.
 - src/main/resources/assets/finery/textures/item/whispering_amulet.png: "artifact_amulet" by
   malcolmriley, https://github.com/malcolmriley/unused-textures, licensed under Creative Commons
   Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/), unchanged.
