@@ -1,10 +1,17 @@
 name: Release
 
-# Une release publiee declenche le build et la publication ; le lancement manuel ne fait que le build.
+# Une release publiee declenche le build et la publication. Le lancement manuel fait le build ; avec "publish",
+# il publie aussi la version de gradle.properties (fichier joint a la Release v<version>, puis Modrinth), par exemple
+# pour reprendre une publication qui a echoue sans retoucher au tag.
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publier la version (Release GitHub existante + Modrinth)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,6 +34,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Check version and changelog
         run: |
@@ -40,8 +48,14 @@ jobs:
           case "$version" in *alpha*) type=alpha ;; *beta*|*rc*) type=beta ;; *) type=release ;; esac
           { echo "VERSION=$version"; echo "TYPE=$type"; echo "FILE=build/libs/$ADDON-$version.jar"; } >> "$GITHUB_ENV"
 
+      # Maven Central limite parfois les runners partages (429) : jusqu'a trois essais, une minute d'ecart.
       - name: Build
-        run: bash ./gradlew build
+        run: |
+          for attempt in 1 2 3; do
+            bash ./gradlew build && exit 0
+            echo "::warning::Build echoue (essai $attempt)"; sleep 60
+          done
+          exit 1
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -51,11 +65,11 @@ jobs:
           if-no-files-found: error
 
       - name: Attach file to GitHub Release
-        if: github.event_name == 'release'
-        run: gh release upload "$GITHUB_REF_NAME" "$FILE" --clobber
+        if: github.event_name == 'release' || inputs.publish
+        run: gh release upload "v$VERSION" "$FILE" --clobber
 
       - name: Modrinth
-        if: github.event_name == 'release' && env.MODRINTH_PROJECT_ID != ''
+        if: (github.event_name == 'release' || inputs.publish) && env.MODRINTH_PROJECT_ID != ''
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
         run: |
@@ -71,6 +85,8 @@ jobs:
             game_versions: ["1.20.1"], loaders: ["fabric"], version_type: $t, featured: true,
             dependencies: [{project_id: "P7dR8mSH", dependency_type: "required"}, {project_id: "jtmvUHXj", dependency_type: "required"}],
             file_parts: ["file"], primary_file: "file"}')
-          curl -fsS -X POST "$api/version" -H "Authorization: $MODRINTH_TOKEN" \
-            -F "data=$data;type=application/json" -F "file=@$FILE;type=application/java-archive" \
-            | jq '{id, version_number}'
+          # Modrinth explique un refus dans sa reponse : l'afficher.
+          code=$(curl -sS -o modrinth-response.json -w '%{http_code}' -X POST "$api/version" -H "Authorization: $MODRINTH_TOKEN" \
+            -F "data=$data;type=application/json" -F "file=@$FILE;type=application/java-archive")
+          cat modrinth-response.json; echo
+          case "$code" in 2*) jq '{id, version_number}' modrinth-response.json ;; *) echo "::error::Modrinth a repondu $code"; exit 1 ;; esac
