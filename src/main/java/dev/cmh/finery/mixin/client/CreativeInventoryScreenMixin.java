@@ -5,7 +5,9 @@ import dev.cmh.finery.gui.AccessoryPanel;
 import dev.cmh.finery.item.FineryItems;
 import dev.cmh.finery.mixin.SlotPositionAccessor;
 import dev.cmh.finery.slots.AccessorySlots;
+import io.wispforest.accessories.Accessories;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.ingame.AbstractInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.tooltip.Tooltip;
@@ -16,6 +18,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
+import java.util.List;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The creative inventory tab copies every slot of the player's inventory menu and lays the extra ones on the hotbar
  * row: Finery's slots go off screen there. The inventory tab gets the Armor <-> Accessories toggle, which opens the
- * inventory in the accessories mode.
+ * inventory in the accessories mode, in place of Accessories' small button.
  */
 @Mixin(CreativeInventoryScreen.class)
 public abstract class CreativeInventoryScreenMixin extends AbstractInventoryScreen<CreativeInventoryScreen.CreativeScreenHandler> {
@@ -42,6 +45,13 @@ public abstract class CreativeInventoryScreenMixin extends AbstractInventoryScre
     private void finery$addToggle(CallbackInfo ci) {
         finery$toggle = null;
         if (!ClientSlots.active()) return;
+        // Accessories adds an 8x8 button at its configured creative offset; the toggle replaces it.
+        int bx = this.x + Accessories.getConfig().clientData.creativeInventoryButtonXOffset;
+        int by = this.y + Accessories.getConfig().clientData.creativeInventoryButtonYOffset;
+        List<Element> accessoriesButtons = this.children().stream()
+                .filter(e -> e instanceof ButtonWidget b && b.getWidth() == 8 && b.getHeight() == 8 && b.getX() == bx && b.getY() == by)
+                .map(e -> (Element) e).toList();
+        accessoriesButtons.forEach(this::remove);
         finery$toggle = this.addDrawableChild(AccessoryPanel.toggleButton(this.x + TOGGLE_X, this.y + TOGGLE_Y, b -> AccessoryPanel.openAccessories(this.client)));
         finery$toggle.setTooltip(Tooltip.of(Text.translatable("finery.toggle.accessories")));
         finery$toggle.visible = selectedTab.getType() == ItemGroup.Type.INVENTORY;  // then kept up by setSelectedTab

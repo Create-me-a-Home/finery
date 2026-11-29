@@ -147,6 +147,9 @@ public class FineryCheckClient implements ClientModInitializer {
             var toggle = s.children().stream().filter(e -> e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.visible
                     && b.getWidth() == AccessoryPanel.TOGGLE_W && b.getHeight() == AccessoryPanel.TOGGLE_H).map(e -> (net.minecraft.client.gui.widget.ButtonWidget) e).findFirst();
             check(toggle.isPresent(), "no toggle in the creative inventory tab");
+            long small = s.children().stream().filter(e -> e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getWidth() == 8 && b.getHeight() == 8).count();
+            log("creative accessories 8x8 buttons: " + small);
+            check(small == 0, "Accessories' small button is still in the creative inventory");
             toggle.get().onPress();
         });
         steps.add(() -> {
