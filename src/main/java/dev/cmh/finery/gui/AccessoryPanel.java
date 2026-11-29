@@ -76,7 +76,10 @@ public final class AccessoryPanel {
     /** The toggle: the size of the recipe book button, just right of it (vanilla puts that one at 104,61). */
     public static final int TOGGLE_X = 126, TOGGLE_Y = 61, TOGGLE_W = 20, TOGGLE_H = 18;
     /** The effects summary, over the crafting area and above the toggle. */
-    static final int EFFECTS_X = 116, EFFECTS_Y = 8, EFFECTS_W = 52, EFFECTS_H = 46, EFFECT_LINE = 9;
+    /** The crafting area painted in the background, covered in the accessories mode (right of column 2, above the toggle). */
+    static final int COVER_X = 112, COVER_Y = 4, COVER_W = 60, COVER_H = 55;
+    /** The summary's text area: 6 px of margin around its tooltip-style box (whose border adds 3 px sideways, 4 up and down). */
+    static final int EFFECTS_X = COVER_X + 6 + 3, EFFECTS_Y = COVER_Y + 6 + 4, EFFECTS_W = COVER_W - 2 * (6 + 3), EFFECTS_H = COVER_H - 2 * (6 + 4), EFFECT_LINE = 7;
     static final int HIGHLIGHT = 0xFFFFD84A, EMPTY_CELL_SHADE = 0x80000000;
 
     final PanelHost host;
@@ -354,7 +357,7 @@ public final class AccessoryPanel {
 
     AccessoriesInternalSlot bubbleAt(double rx, double ry) {
         for (AccessoriesInternalSlot slot : slots()) {
-            if (bubbleVisible(slot) && within(slot.x + 11, slot.y - 2, 7, 7, rx, ry)) return slot;  // a little wider than the bubble
+            if (bubbleVisible(slot) && within(slot.x + 12, slot.y - 3, 7, 7, rx, ry)) return slot;  // a little wider than the bubble
         }
         return null;
     }
@@ -367,7 +370,7 @@ public final class AccessoryPanel {
         int x = host.finery$x(), y = host.finery$y();
         // Covers the crafting area painted in the background, even with no effect to list: first with the pack's
         // plain background pixel (the tooltip background is slightly see-through), then the tooltip look.
-        context.drawTexture(new Identifier(GuiTextures.INVENTORY), x + EFFECTS_X - 3, y + EFFECTS_Y - 4, EFFECTS_W + 6, EFFECTS_H + 8, 88, 10, 1, 1, 256, 256);
+        context.drawTexture(new Identifier(GuiTextures.INVENTORY), x + COVER_X, y + COVER_Y, COVER_W, COVER_H, 88, 10, 1, 1, 256, 256);
         TooltipBackgroundRenderer.render(context, x + EFFECTS_X, y + EFFECTS_Y, EFFECTS_W, EFFECTS_H, 0);
         drawEffects(context, x, y);
         for (Cell cell : cells) {
@@ -404,7 +407,7 @@ public final class AccessoryPanel {
                     case GREY -> Element.BUBBLE_GREY;
                     case RED -> Element.BUBBLE_RED;
                 };
-                drawRegion(context, bubble, slot.x + 12, slot.y - 1, 5, 5);
+                drawRegion(context, bubble, slot.x + 13, slot.y - 2, 5, 5);
             }
         }
         context.getMatrices().pop();

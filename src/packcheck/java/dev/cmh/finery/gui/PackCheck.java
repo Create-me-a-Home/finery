@@ -248,11 +248,11 @@ public class PackCheck implements ClientModInitializer {
 
     void logOverlaps() {
         int tx = x() + AccessoryPanel.TOGGLE_X, ty = y() + AccessoryPanel.TOGGLE_Y;
-        int ex = x() + AccessoryPanel.EFFECTS_X - 3, ey = y() + AccessoryPanel.EFFECTS_Y - 4;
+        int ex = x() + AccessoryPanel.COVER_X, ey = y() + AccessoryPanel.COVER_Y;
         for (var child : screen().children()) {
             if (child instanceof ClickableWidget w && w.visible) {
                 boolean toggle = w.getX() < tx + AccessoryPanel.TOGGLE_W && w.getX() + w.getWidth() > tx && w.getY() < ty + AccessoryPanel.TOGGLE_H && w.getY() + w.getHeight() > ty;
-                boolean effects = w.getX() < ex + AccessoryPanel.EFFECTS_W + 6 && w.getX() + w.getWidth() > ex && w.getY() < ey + AccessoryPanel.EFFECTS_H + 8 && w.getY() + w.getHeight() > ey;
+                boolean effects = w.getX() < ex + AccessoryPanel.COVER_W && w.getX() + w.getWidth() > ex && w.getY() < ey + AccessoryPanel.COVER_H && w.getY() + w.getHeight() > ey;
                 log("widget " + w.getClass().getName() + " at " + (w.getX() - x()) + "," + (w.getY() - y()) + " " + w.getWidth() + "x" + w.getHeight()
                         + (toggle ? " OVERLAPS TOGGLE" : "") + (effects ? " OVERLAPS EFFECTS" : ""));
             }
