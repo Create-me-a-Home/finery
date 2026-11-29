@@ -12,6 +12,11 @@ sourceSets {
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
+    // Pack check (never in the jar): a separate client mod that drives Finery in the real pack.
+    packcheck {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
 }
 
 loom {
@@ -67,4 +72,17 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
+}
+
+// build/libs/finery-<version>-packcheck.jar: the pack check mod, remapped for a real game. Test only.
+tasks.register('packcheckDevJar', Jar) {
+    from sourceSets.packcheck.output
+    archiveClassifier = 'packcheck-dev'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+tasks.register('packcheckJar', net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn 'packcheckDevJar'
+    inputFile = tasks.packcheckDevJar.archiveFile
+    archiveClassifier = 'packcheck'
+    addNestedDependencies = false
 }

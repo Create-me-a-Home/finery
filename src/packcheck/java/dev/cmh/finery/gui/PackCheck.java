@@ -1,0 +1,286 @@
+package dev.cmh.finery.gui;
+
+import dev.cmh.finery.client.ClientSlots;
+import dev.cmh.finery.layout.CaseTable.Cell;
+import dev.cmh.finery.slots.FineryPlayerHandler;
+import io.wispforest.accessories.api.AccessoriesCapability;
+import io.wispforest.accessories.client.AccessoriesClient;
+import io.wispforest.accessories.client.gui.AccessoriesInternalSlot;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.registry.Registries;
+import net.minecraft.screen.PlayerScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+
+/**
+ * Test only, for the real pack. Phase 1 (Create Style): gives test items, checks the toggle, shift-click into real
+ * accessory slots (Aether, Create goggles through TCLayer, Sophisticated backpack), crafting items kept across the
+ * toggle, the eye and Accessories' key, then leaves the items equipped. Phase 2 (after a reconnect, vanilla
+ * textures): checks the items are still equipped, then takes back and clears everything it gave, and restores the
+ * game mode. Results are lines starting with PACKCHECK in the client log.
+ */
+public class PackCheck implements ClientModInitializer {
+    static final Logger LOG = LoggerFactory.getLogger("finery_packcheck");
+    static final List<String> ITEMS = List.of("aether:zanite_ring", "aether:diamond_gloves", "create:goggles", "sophisticatedbackpacks:backpack");
+    final List<Runnable> steps = new ArrayList<>();
+    int wait = 300;
+    double mouseX, mouseY;
+    Path marker;
+
+    @Override
+    public void onInitializeClient() {
+        marker = MinecraftClient.getInstance().runDirectory.toPath().resolve("finery-packcheck-phase2.txt");
+        waitFor("finery slots", ClientSlots::active);
+        if (read().endsWith("phase2")) phaseTwo(); else phaseOne();
+        steps.add(() -> { log("done"); client().world.disconnect(); client().scheduleStop(); });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null || steps.isEmpty()) return;
+            if (--wait > 0) return;
+            wait = 25;
+            try {
+                steps.remove(0).run();
+            } catch (RuntimeException e) {
+                log("ERROR " + e);
+                steps.clear();
+                client.scheduleStop();
+            }
+        });
+    }
+
+    void phaseOne() {
+        steps.add(() -> {
+            // A first run that stopped early has already saved the game mode and given the items.
+            if (!Files.exists(marker)) write(client().interactionManager.getCurrentGameMode().getName());
+            log("original game mode " + read() + ", accessory slots " + accessories().size());
+            command("gamemode survival");
+            for (String effect : List.of("resistance", "regeneration", "fire_resistance", "saturation")) command("effect give @s minecraft:" + effect + " 900 255 true");
+            ITEMS.stream().filter(item -> where(item).equals("nowhere")).forEach(item -> command("give @s " + item));
+            if (where("minecraft:stick").equals("nowhere")) command("give @s minecraft:stick");
+        });
+        steps.add(() -> { AccessoryPanel.accessoriesMode = false; client().setScreen(new InventoryScreen(client().player)); });
+        steps.add(() -> {
+            logOverlaps();
+            shot("pack-1-armor");
+            clickSlot(inventorySlot("minecraft:stick"), SlotActionType.PICKUP);
+            clickSlot(handler().slots.get(1), SlotActionType.PICKUP);  // a stick left in the crafting grid
+        });
+        steps.add(this::clickToggle);
+        steps.add(() -> {
+            check(AccessoryPanel.accessoriesMode, "toggle did not switch to accessories");
+            check(handler().slots.get(1).x == AccessoryPanel.OFFSCREEN, "crafting slot still on screen");
+            logCells();
+            shot("pack-2-accessories");
+        });
+        for (String item : ITEMS) {
+            steps.add(() -> { if (where(item).startsWith("menu slot") && !where(item).equals("menu slot 6")) clickSlot(inventorySlot(item), SlotActionType.QUICK_MOVE); });
+            steps.add(() -> log(item + " -> " + where(item)));
+        }
+        steps.add(() -> hoverCell(1, 0));
+        steps.add(() -> shot("pack-3-equipped"));
+        steps.add(() -> hoverCell(2, 3));
+        steps.add(() -> shot("pack-3b-rest-strip"));
+        // Eye on the goggles (face case, on screen), then back.
+        steps.add(() -> { Slot goggles = accessorySlotHolding("create:goggles"); moveTo(x() + goggles.x + 14, y() + goggles.y + 1); });
+        steps.add(this::click);
+        steps.add(() -> { log("goggles rendered after eye: " + rendered("create:goggles")); check(!rendered("create:goggles"), "eye did not hide the goggles"); shot("pack-3c-eye"); click(); });
+        steps.add(() -> check(rendered("create:goggles"), "eye did not show the goggles again"));
+        steps.add(this::clickToggle);
+        steps.add(() -> {
+            check(handler().slots.get(1).getStack().isOf(Registries.ITEM.get(new net.minecraft.util.Identifier("minecraft:stick"))), "stick left the crafting grid");
+            log("stick still in the crafting grid");
+            clickSlot(handler().slots.get(1), SlotActionType.QUICK_MOVE);
+        });
+        steps.add(() -> client().player.closeHandledScreen());
+        steps.add(() -> log("accessories key opened " + AccessoriesClient.attemptToOpenScreen()));
+        steps.add(() -> {
+            check(client().currentScreen instanceof InventoryScreen && AccessoryPanel.accessoriesMode, "accessories key did not open the accessories mode");
+            shot("pack-4-key");
+            client().player.closeHandledScreen();
+            write(read() + System.lineSeparator() + "phase2");
+        });
+    }
+
+    void phaseTwo() {
+        steps.add(() -> command("gamemode survival"));  // the server may force its default game mode on join
+        steps.add(() -> { AccessoryPanel.accessoriesMode = true; client().setScreen(new InventoryScreen(client().player)); });
+        steps.add(() -> {
+            for (String item : ITEMS) log("after reconnect " + item + " -> " + where(item));
+            check(ITEMS.stream().filter(item -> !item.startsWith("sophisticated")).allMatch(item -> where(item).startsWith("accessory")), "an item was not kept after reconnecting");
+        });
+        steps.add(() -> hoverCell(2, 0));
+        steps.add(() -> shot("pack-5-vanilla"));
+        for (String item : ITEMS) {
+            steps.add(() -> { Slot slot = accessorySlotHolding(item); if (slot != null) clickSlot(slot, SlotActionType.QUICK_MOVE); });
+        }
+        steps.add(() -> {
+            client().player.closeHandledScreen();
+            ITEMS.forEach(item -> command("clear @s " + item + " 1"));
+            command("clear @s minecraft:stick 1");
+            command("effect clear @s");
+            String gameMode = read().lines().findFirst().orElse("survival");
+            command("gamemode " + gameMode);
+            try { Files.deleteIfExists(marker); } catch (IOException e) { throw new IllegalStateException(e); }
+            log("cleaned up, game mode " + gameMode);
+        });
+    }
+
+    // --- helpers ----------------------------------------------------------------------------------------------
+
+    void write(String gameMode) {
+        try { Files.writeString(marker, gameMode); } catch (IOException e) { throw new IllegalStateException(e); }
+    }
+
+    String read() {
+        try { return Files.exists(marker) ? Files.readString(marker).trim() : ""; } catch (IOException e) { throw new IllegalStateException(e); }
+    }
+
+    void waitFor(String what, BooleanSupplier condition) {
+        int[] tries = {0};
+        Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            if (condition.getAsBoolean()) return;
+            if (++tries[0] > 60) throw new IllegalStateException("timed out waiting for " + what);
+            steps.add(0, step[0]);
+        };
+        steps.add(step[0]);
+    }
+
+    static void check(boolean ok, String failure) {
+        if (!ok) throw new IllegalStateException(failure);
+    }
+
+    static void log(String message) {
+        LOG.info("PACKCHECK {}", message);
+    }
+
+    static MinecraftClient client() { return MinecraftClient.getInstance(); }
+
+    static PlayerScreenHandler handler() { return client().player.playerScreenHandler; }
+
+    static List<AccessoriesInternalSlot> accessories() { return ((FineryPlayerHandler) handler()).finery$accessorySlots(); }
+
+    static InventoryScreen screen() {
+        if (client().currentScreen instanceof InventoryScreen s) return s;
+        throw new IllegalStateException("inventory not open: " + client().currentScreen);
+    }
+
+    static int x() { return ((PanelHost) screen()).finery$x(); }
+    static int y() { return ((PanelHost) screen()).finery$y(); }
+
+    static void command(String command) {
+        client().player.networkHandler.sendChatCommand(command);
+    }
+
+    static String id(Slot slot) {
+        return Registries.ITEM.getId(slot.getStack().getItem()).toString();
+    }
+
+    static Slot inventorySlot(String item) {
+        for (int i = PlayerScreenHandler.INVENTORY_START; i < PlayerScreenHandler.HOTBAR_END; i++) {
+            if (id(handler().slots.get(i)).equals(item)) return handler().slots.get(i);
+        }
+        throw new IllegalStateException("no " + item + " in the inventory");
+    }
+
+    static AccessoriesInternalSlot accessorySlotHolding(String item) {
+        return accessories().stream().filter(s -> id(s).equals(item)).findFirst().orElse(null);
+    }
+
+    static String where(String item) {
+        AccessoriesInternalSlot slot = accessorySlotHolding(item);
+        if (slot != null) return "accessory " + slot.accessoriesContainer.getSlotName() + "/" + slot.getIndex();
+        for (int i = 0; i < PlayerScreenHandler.HOTBAR_END + 1; i++) {
+            if (id(handler().slots.get(i)).equals(item)) return "menu slot " + i;
+        }
+        return "nowhere";
+    }
+
+    static boolean rendered(String item) {
+        AccessoriesInternalSlot slot = accessorySlotHolding(item);
+        return AccessoriesCapability.get(client().player).getContainers().get(slot.accessoriesContainer.getSlotName()).shouldRender(slot.getIndex());
+    }
+
+    static void clickSlot(Slot slot, SlotActionType action) {
+        client().interactionManager.clickSlot(handler().syncId, slot.id, 0, action, client().player);
+    }
+
+    void logOverlaps() {
+        int tx = x() + AccessoryPanel.TOGGLE_X, ty = y() + AccessoryPanel.TOGGLE_Y;
+        int ex = x() + AccessoryPanel.EFFECTS_X - 3, ey = y() + AccessoryPanel.EFFECTS_Y - 4;
+        for (var child : screen().children()) {
+            if (child instanceof ClickableWidget w && w.visible) {
+                boolean toggle = w.getX() < tx + AccessoryPanel.TOGGLE_W && w.getX() + w.getWidth() > tx && w.getY() < ty + AccessoryPanel.TOGGLE_H && w.getY() + w.getHeight() > ty;
+                boolean effects = w.getX() < ex + AccessoryPanel.EFFECTS_W + 6 && w.getX() + w.getWidth() > ex && w.getY() < ey + AccessoryPanel.EFFECTS_H + 8 && w.getY() + w.getHeight() > ey;
+                log("widget " + w.getClass().getName() + " at " + (w.getX() - x()) + "," + (w.getY() - y()) + " " + w.getWidth() + "x" + w.getHeight()
+                        + (toggle ? " OVERLAPS TOGGLE" : "") + (effects ? " OVERLAPS EFFECTS" : ""));
+            }
+        }
+    }
+
+    static void logCells() {
+        // The panel is private to the inventory screen; rebuild the same table from the slots for the log.
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        for (AccessoriesInternalSlot s : accessories()) counts.merge(s.accessoriesContainer.getSlotName(), s.getIndex() + 1, Math::max);
+        log("slot types " + counts);
+        for (Cell cell : dev.cmh.finery.layout.CaseTable.build(counts, List.copyOf(counts.keySet()), ref -> false)) {
+            log("cell " + cell.column() + "," + cell.row() + " " + cell.primary() + " strip " + cell.strip());
+        }
+    }
+
+    void hoverCell(int column, int row) {
+        moveTo(x() + AccessoryPanel.COLUMN_X[column] + 8, y() + AccessoryPanel.ROW_Y[row] + 8);
+    }
+
+    void clickToggle() {
+        moveTo(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9);
+        click();
+    }
+
+    void moveTo(double x, double y) {
+        var window = client().getWindow();
+        double scale = window.getScaleFactor();
+        GLFW.glfwSetCursorPos(window.getHandle(), x * scale, y * scale);
+        setMouse("x", "field_1795", x * scale);  // yarn name in dev, intermediary name in the real game
+        setMouse("y", "field_1794", y * scale);
+        mouseX = x;
+        mouseY = y;
+        screen().mouseMoved(x, y);
+    }
+
+    static void setMouse(String dev, String intermediary, double value) {
+        for (String name : List.of(dev, intermediary)) {
+            try {
+                var field = net.minecraft.client.Mouse.class.getDeclaredField(name);
+                field.setAccessible(true);
+                field.setDouble(client().mouse, value);
+                return;
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        throw new IllegalStateException("no Mouse field " + dev);
+    }
+
+    void click() {
+        screen().mouseClicked(mouseX, mouseY, 0);
+        screen().mouseReleased(mouseX, mouseY, 0);
+    }
+
+    static void shot(String name) {
+        ScreenshotRecorder.saveScreenshot(client().runDirectory, name + ".png", client().getFramebuffer(), text -> log("shot " + name));
+    }
+}

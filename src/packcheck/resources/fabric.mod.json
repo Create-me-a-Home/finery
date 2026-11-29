@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "finery_packcheck",
+  "version": "0",
+  "name": "Finery pack check (test only)",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.cmh.finery.gui.PackCheck"
+    ]
+  },
+  "depends": {
+    "finery": "*"
+  }
+}
