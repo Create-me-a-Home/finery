@@ -43,10 +43,10 @@ class NineSliceTest {
 
     @Test
     void vanilla_frame_fills_centre_with_a_plain_pixel() {
-        TextureRegion frame = GuiTextures.resolve(GuiTextures.Element.FRAME, id -> false);
+        TextureRegion frame = GuiTextures.resolve(GuiTextures.Element.STRIP, id -> false);
         assertEquals(88, frame.fillU());
         assertEquals(10, frame.fillV());
-        assertEquals(-1, GuiTextures.resolve(GuiTextures.Element.FRAME, id -> true).fillU());  // a pack's own frame: whole centre
+        assertEquals(-1, GuiTextures.resolve(GuiTextures.Element.STRIP, id -> true).fillU());  // a pack's own frame: whole centre
     }
 
     @Test

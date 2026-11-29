@@ -1,4 +1,5 @@
 {
-  "finery.tab.toggle": "Accesorios / Armadura",
+  "finery.toggle.accessories": "Accesorios",
+  "finery.toggle.armor": "Armadura",
   "finery.slot.generic": "Accesorio"
 }

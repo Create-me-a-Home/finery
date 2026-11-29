@@ -1,0 +1,118 @@
+package dev.cmh.finery.mixin.client;
+
+import dev.cmh.finery.client.ClientSlots;
+import dev.cmh.finery.gui.AccessoryPanel;
+import dev.cmh.finery.gui.PanelHost;
+import io.wispforest.accessories.Accessories;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.screen.ingame.AbstractInventoryScreen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TexturedButtonWidget;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.screen.PlayerScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.text.Text;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.List;
+
+/** The Armor <-> Accessories toggle and Finery's accessories mode, on the player's inventory screen. */
+@Mixin(InventoryScreen.class)
+public abstract class InventoryScreenMixin extends AbstractInventoryScreen<PlayerScreenHandler> implements PanelHost {
+    @Unique private static final int VANILLA_TITLE_X = 97;
+    @Unique private AccessoryPanel finery$panel;
+    @Unique private ButtonWidget finery$toggle;
+    @Unique private ButtonWidget finery$recipeButton;
+
+    public InventoryScreenMixin(PlayerScreenHandler handler, PlayerInventory inventory, Text title) {
+        super(handler, inventory, title);
+    }
+
+    @Override public int finery$x() { return this.x; }
+    @Override public int finery$y() { return this.y; }
+    @Override public Slot finery$focusedSlot() { return this.focusedSlot; }
+    @Override public void finery$click(Slot slot, int button) { this.onMouseClick(slot, slot.id, button, SlotActionType.PICKUP); }
+
+    @Inject(method = "init", at = @At("TAIL"))
+    private void finery$init(CallbackInfo ci) {
+        finery$panel = null;
+        if (!ClientSlots.active()) return;  // the server has no Finery: the inventory stays as it is
+        // Accessories adds an 8x8 button at its configured offset (its InventoryScreenMixin); the toggle replaces it.
+        int bx = this.x + Accessories.getConfig().clientData.inventoryButtonXOffset;
+        int by = this.y + Accessories.getConfig().clientData.inventoryButtonYOffset;
+        List<Element> accessoriesButtons = this.children().stream()
+                .filter(e -> e instanceof ButtonWidget b && b.getWidth() == 8 && b.getHeight() == 8 && b.getX() == bx && b.getY() == by)
+                .map(e -> (Element) e).toList();
+        accessoriesButtons.forEach(this::remove);
+        finery$recipeButton = (ButtonWidget) this.children().stream()
+                .filter(e -> e instanceof TexturedButtonWidget b && b.getWidth() == 20 && b.getHeight() == 18)
+                .findFirst().orElse(null);
+        finery$panel = new AccessoryPanel(this, this.handler);
+        finery$toggle = this.addDrawableChild(ButtonWidget.builder(Text.empty(), b -> {
+                    finery$panel.toggle(((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen(), finery$recipeButton);
+                    finery$updateToggle();
+                })
+                .dimensions(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y, AccessoryPanel.TOGGLE_SIZE, AccessoryPanel.TOGGLE_SIZE)
+                .build());
+        if (finery$panel.on() && ((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen() && finery$recipeButton != null) {
+            finery$recipeButton.onPress();  // the accessories mode has no recipe book
+        }
+        finery$updateToggle();
+    }
+
+    @Unique
+    private void finery$updateToggle() {
+        finery$toggle.setTooltip(Tooltip.of(Text.translatable(finery$panel.on() ? "finery.toggle.armor" : "finery.toggle.accessories")));
+    }
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void finery$beforeRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (finery$panel == null) return;
+        finery$toggle.setPosition(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y);  // the recipe book moves the frame
+        if (finery$recipeButton != null) finery$recipeButton.visible = !finery$panel.on();
+        this.titleX = finery$panel.on() ? -10000 : VANILLA_TITLE_X;
+        finery$panel.beforeRender(mouseX, mouseY);
+    }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void finery$afterRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        if (finery$panel != null) finery$panel.drawTooltip(context, mouseX, mouseY);
+    }
+
+    @Inject(method = "drawBackground", at = @At("TAIL"))
+    private void finery$drawBackground(DrawContext context, float delta, int mouseX, int mouseY, CallbackInfo ci) {
+        if (finery$panel != null) finery$panel.drawBackground(context);
+    }
+
+    @Inject(method = "drawForeground", at = @At("TAIL"))
+    private void finery$drawForeground(DrawContext context, int mouseX, int mouseY, CallbackInfo ci) {
+        if (finery$panel != null) finery$panel.drawForeground(context);
+    }
+
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void finery$mouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (finery$panel != null && !finery$toggle.isMouseOver(mouseX, mouseY) && finery$panel.mouseClicked(mouseX, mouseY, button)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "isClickOutsideBounds", at = @At("HEAD"), cancellable = true)
+    private void finery$clickOnStrip(double mouseX, double mouseY, int left, int top, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (finery$panel != null && finery$panel.overOpenStripScreen(mouseX, mouseY)) cir.setReturnValue(false);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        if (finery$panel != null && finery$panel.mouseScrolled(mouseX, mouseY, amount)) return true;
+        return super.mouseScrolled(mouseX, mouseY, amount);
+    }
+}

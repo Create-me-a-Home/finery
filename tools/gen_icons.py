@@ -1,4 +1,4 @@
-"""Draws Finery's four 16x16 GUI icons (eye, eye off, hanger, generic slot) in the vanilla GUI palette.
+"""Draws Finery's three 16x16 GUI icons (eye, eye off, generic slot) in the vanilla GUI palette.
 Usage: python tools/gen_icons.py   (writes src/main/resources/assets/finery/textures/gui/*.png)
 """
 from pathlib import Path
@@ -13,11 +13,6 @@ ICONS = {
         '................', '................', '................', '................',
         '.....######.....', '...##wwwwww##...', '..#wwww##wwww#..', '.#wwww####wwww#.',
         '.#wwww####wwww#.', '..#wwww##wwww#..', '...##wwwwww##...', '.....######.....',
-        '................', '................', '................', '................'],
-    'hanger': [
-        '................', '.......##.......', '......#..#......', '..........#.....',
-        '.........#......', '........#.......', '.......#l#......', '......#lll#.....',
-        '.....#lllll#....', '....#lllllll#...', '...#lllllllll#..', '..#############.',
         '................', '................', '................', '................'],
     'generic_slot': [
         '................', '................', '.......gg.......', '......g..g......',

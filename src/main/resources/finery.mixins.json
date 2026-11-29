@@ -8,7 +8,10 @@
     "SlotPositionAccessor"
   ],
   "client": [
-    "client.ClientSlotGuardMixin"
+    "client.AccessoriesClientMixin",
+    "client.ClientSlotGuardMixin",
+    "client.CreativeInventoryScreenMixin",
+    "client.InventoryScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
