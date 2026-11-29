@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Where each Accessories slot goes on the Finery screen: one case per body part (an Accessories slot group) around
+ * Where each Accessories slot goes on the Finery screen: one case per body part (an Accessories slot group) beside
  * the character, whose other slots unfold in a strip, and a row of charms for everything else. Pure Java, no
  * Minecraft classes, so it is unit tested.
  */

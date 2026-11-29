@@ -45,20 +45,20 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Finery's screen for the Accessories menu: one case per body part around the character, whose other slots unfold
- * in a strip, a row of charms, and the player's inventory below. It only moves the menu's slots on screen; every
+ * Finery's screen for the Accessories menu: the character on the left and body-part cases on the right, whose other
+ * slots unfold in a strip, followed by charms and the player's inventory. It only moves the menu's slots; every
  * click still goes through the Accessories menu, which the server validates.
  */
 public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     static final int WIDTH = 176, HEIGHT = 206;
-    static final int LEFT_X = 8, RIGHT_X = 84, CASE_Y = 10, CASE_STEP = 22;
+    static final int LEFT_X = 92, RIGHT_X = 146, CASE_Y = 9, CASE_STEP = 19;
     static final int CHARMS_Y = 76, INVENTORY_Y = 124, HOTBAR_Y = 182;
-    static final int DOLL_X = 30, DOLL_Y = 8, DOLL_W = 50, DOLL_H = 64;
+    static final int DOLL_X = 25, DOLL_Y = 8, DOLL_W = 50, DOLL_H = 64;
     static final int OFFSCREEN = -10000;
     static final int HIGHLIGHT = 0xFFFFD84A;
     /** Depth of strips and slot frames: above the character (drawn at z 50) and below the slot silhouettes (100). */
     static final int SLOT_Z = 90;
-    static final int EFFECTS_X = 106, EFFECTS_Y = 8, EFFECTS_W = 62, EFFECTS_H = 64, EFFECT_LINE = 9;
+    static final int EFFECTS_X = -70, EFFECTS_Y = 8, EFFECTS_W = 62, EFFECTS_H = 64, EFFECT_LINE = 9;
     static final int HANGER_X = DOLL_X + DOLL_W - 10, HANGER_Y = DOLL_Y, HANGER_SIZE = 10;
     static final int APPEARANCE_TINT = 0xFFB07CFF;
 
@@ -167,6 +167,24 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
                 }
             }
         }
+        // Vanilla hit-tests slots in menu order. Hide a case covered by the open strip so its slot cannot steal
+        // clicks from a strip slot drawn above it.
+        if (openCase != null) {
+            List<Case> cases = new ArrayList<>(layout.left());
+            cases.addAll(layout.right());
+            for (Case c : cases) {
+                if (c.equals(openCase)) continue;
+                Slot other = shown.get(c.primary());
+                if (other == null) continue;
+                for (SlotRef ref : openCase.strip()) {
+                    Slot strip = shown.get(ref);
+                    if (strip != null && Math.abs(other.x - strip.x) < 16 && Math.abs(other.y - strip.y) < 16) {
+                        move(other, OFFSCREEN, OFFSCREEN);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     void placeCase(Map<SlotRef, AccessoriesInternalSlot> shown, Case c, int x, int y, boolean left) {
@@ -213,7 +231,8 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     }
 
     void updateStrip(double mouseX, double mouseY) {
-        Case hovered = caseAt(mouseX, mouseY);
+        // A strip can cover the other column; keep it open while the pointer crosses its slots.
+        Case hovered = overOpenStrip(mouseX, mouseY) ? null : caseAt(mouseX, mouseY);
         Case next = hovered != null ? hovered : (overOpenStrip(mouseX, mouseY) ? openCase : null);
         if (next != null && next.strip().isEmpty()) next = null;
         ItemStack carried = handler.getCursorStack();
@@ -243,6 +262,11 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
     }
 
     @Override
+    protected boolean isClickOutsideBounds(double mouseX, double mouseY, int left, int top, int button) {
+        return !overOpenStrip(mouseX, mouseY) && super.isClickOutsideBounds(mouseX, mouseY, left, top, button);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && ToggleTab.contains(x, y, mouseX, mouseY)) {
             client.player.closeHandledScreen();  // closes the menu on the server too; the cursor item goes back
@@ -258,7 +282,7 @@ public class FineryScreen extends HandledScreen<AccessoriesMenu> {
             AccessoriesInternals.getNetworkHandler().sendToServer(SyncCosmeticToggle.of(null, eye.accessoriesContainer.slotType(), eye.getIndex()));
             return true;
         }
-        Case hovered = caseAt(mouseX, mouseY);
+        Case hovered = overOpenStrip(mouseX, mouseY) ? null : caseAt(mouseX, mouseY);
         ItemStack carried = handler.getCursorStack();
         if (hovered != null && !carried.isEmpty()
                 && DropTarget.of(hovered, ref -> accepts(ref, carried), this::occupied) instanceof DropTarget.Direct direct

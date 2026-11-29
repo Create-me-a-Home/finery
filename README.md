@@ -2,7 +2,7 @@
 
 A modern screen for [Accessories](https://modrinth.com/mod/accessories), made for the [Create Me a Home](https://modrinth.com/modpack/create-me-a-home) modpack (Fabric, Minecraft 1.20.1, client side).
 
-- One slot per body part around your character. A body part with several slots (hat and face on the head, rings and gloves on the hands) unfolds them in a strip when you hover it or drag an item over it.
+- Your character appears on the left, with one slot per body part on the right. A body part with several slots (hat and face on the head, rings and gloves on the hands) unfolds them in a strip when you hover it or drag an item over it.
 - No text on screen: empty slots show what they take, and names are in the tooltips.
 - An eye on each slot hides what you wear without unequipping it.
 - Appearance mode: the same slots hold the cosmetic items, and your character shows the result.
