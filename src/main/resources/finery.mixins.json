@@ -3,9 +3,6 @@
   "package": "dev.cmh.finery.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "AccessoriesMenuAccessor",
-    "AccessoriesScreenRegistrationMixin",
-    "InventoryScreenTabMixin",
     "SlotPositionAccessor"
   ],
   "injectors": {

@@ -1,7 +1,7 @@
 package dev.cmh.finery.layout;
 
-import dev.cmh.finery.layout.SlotLayout.Case;
-import dev.cmh.finery.layout.SlotLayout.SlotRef;
+import dev.cmh.finery.layout.CaseTable.Cell;
+import dev.cmh.finery.layout.CaseTable.SlotRef;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,8 +15,8 @@ class DropTargetTest {
     static final SlotRef RING0 = new SlotRef("ring", 0);
     static final SlotRef RING1 = new SlotRef("ring", 1);
     static final SlotRef GLOVES = new SlotRef("hand", 0);
-    static final Case HEAD = new Case("head", "", HAT, List.of(FACE));
-    static final Case ARM = new Case("arm", "", GLOVES, List.of(RING0, RING1));
+    static final Cell HEAD = new Cell(0, 0, HAT, List.of(FACE));
+    static final Cell ARM = new Cell(2, 0, GLOVES, List.of(RING0, RING1));
 
     @Test
     void one_free_accepting_slot_is_direct() {
@@ -48,7 +48,12 @@ class DropTargetTest {
 
     @Test
     void single_slot_case_free_is_direct() {
-        Case leg = new Case("leg", "", new SlotRef("belt", 0), List.of());
+        Cell leg = new Cell(0, 2, new SlotRef("belt", 0), List.of());
         assertEquals(new DropTarget.Direct(new SlotRef("belt", 0)), DropTarget.of(leg, ref -> true, ref -> false));
+    }
+
+    @Test
+    void empty_cell_is_none() {
+        assertEquals(new DropTarget.None(), DropTarget.of(new Cell(0, 2, null, List.of()), ref -> true, ref -> false));
     }
 }

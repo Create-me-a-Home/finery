@@ -1,7 +1,7 @@
 package dev.cmh.finery.layout;
 
-import dev.cmh.finery.layout.SlotLayout.Case;
-import dev.cmh.finery.layout.SlotLayout.SlotRef;
+import dev.cmh.finery.layout.CaseTable.Cell;
+import dev.cmh.finery.layout.CaseTable.SlotRef;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,8 +19,11 @@ public sealed interface DropTarget {
     /** No slot of the case takes the item. */
     record None() implements DropTarget {}
 
-    static DropTarget of(Case c, Predicate<SlotRef> accepts, Predicate<SlotRef> occupied) {
+    static DropTarget of(Cell c, Predicate<SlotRef> accepts, Predicate<SlotRef> occupied) {
         List<SlotRef> slots = new ArrayList<>();
+        if (c.primary() == null) {
+            return new None();
+        }
         slots.add(c.primary());
         slots.addAll(c.strip());
         List<SlotRef> accepting = slots.stream().filter(accepts).toList();
