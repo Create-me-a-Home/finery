@@ -1,87 +1,124 @@
 package dev.cmh.finery.gui;
 
-import dev.cmh.finery.layout.SlotLayout.Case;
-import dev.cmh.finery.layout.SlotLayout.SlotRef;
+import dev.cmh.finery.client.ClientSlots;
+import dev.cmh.finery.gui.mixin.CreativeTabInvoker;
+import dev.cmh.finery.gui.mixin.MouseAccessor;
+import dev.cmh.finery.slots.AccessorySlots;
+import dev.cmh.finery.slots.FineryPlayerHandler;
 import io.wispforest.accessories.api.AccessoriesCapability;
-import io.wispforest.accessories.client.AccessoriesClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
- * Test only: once in the dev server, opens the accessories screen, moves the cursor and clicks like a player
- * (equip by dragging onto body-part cases and a charm), takes screenshots, logs the equipped slots, reopens the
- * screen, then quits. Results are lines starting with FINERYCHECK in the client log.
+ * Test only: once in the dev server, drives the inventory's accessories mode like a player (cursor moves and clicks),
+ * checks each result, takes screenshots, then quits. Results are lines starting with FINERYCHECK in the client log;
+ * a failed check logs FINERYCHECK ERROR and stops.
  */
 public class FineryCheckClient implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("finery_check");
     final List<Runnable> steps = new ArrayList<>();
-    int wait = 200;  // ticks before the first step: time to join and load the world
+    int wait = 200;  // ticks before the first step: time to join, load the world and get the test items
+    double mouseX, mouseY;
+    int accessorySlots;
+    boolean renderedBefore;
 
     @Override
     public void onInitializeClient() {
-        steps.add(() -> log("open " + AccessoriesClient.attemptToOpenScreen()));
-        steps.add(() -> { log("screen " + screenName()); log("menu " + FineryCheckServer.describe(screen().getScreenHandler())); shot("finery-1-open"); });
+        waitFor("finery slots", ClientSlots::active);
+        steps.add(() -> { accessorySlots = accessories().size(); log("slots " + handler().slots.size() + " (accessories " + accessorySlots + ")"); });
+        // Toggle into the accessories mode.
+        steps.add(() -> { AccessoryPanel.accessoriesMode = false; client().setScreen(new InventoryScreen(client().player)); });
+        steps.add(() -> clickAt(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9));
+        steps.add(() -> { check(AccessoryPanel.accessoriesMode, "toggle did not switch to accessories"); shot("finery-1-accessories"); });
+        // Drop on the eye corner of the hat case: carrying an item, the click equips it.
         steps.add(() -> pick(Items.CARVED_PUMPKIN));
-        steps.add(() -> hoverCase("head"));
-        steps.add(() -> shot("finery-2-drag-onto-head"));
+        steps.add(() -> moveTo(cellX(0) + 14, cellY(0) + 1));
         steps.add(this::click);
+        steps.add(() -> { check(handler().getCursorStack().isEmpty(), "drop on the eye corner kept the item"); checkWorn("hat", 0, Items.CARVED_PUMPKIN); });
+        // The face has its own case (column 1, row 0).
         steps.add(() -> pick(Items.GLASS_PANE));
-        steps.add(() -> hoverCase("head"));
-        steps.add(() -> shot("finery-3-second-item-onto-head"));
+        steps.add(() -> moveTo(cellX(1) + 8, cellY(0) + 8));
         steps.add(this::click);
+        steps.add(() -> checkWorn("face", 0, Items.GLASS_PANE));
+        // Rings: the ring case (column 2, row 1) has two slots. A right click puts one nugget in the case's slot;
+        // with one ring slot left free, a drop on the case goes straight into the strip's slot.
         steps.add(() -> pick(Items.GOLD_NUGGET));
-        steps.add(() -> hoverCase("arm"));
-        steps.add(this::click);
-        steps.add(() -> pick(Items.EMERALD));
-        steps.add(this::hoverFirstCharm);
-        steps.add(this::click);
-        steps.add(() -> hoverCase("head"));
-        steps.add(() -> { shot("finery-4-equipped-head-open"); logEquipped("before reopen"); });
-        // Eye: hover the hat (the eye shows on its top-right corner) and click it.
-        steps.add(() -> { renderedBefore = hatRendered(); Slot hat = hatSlot(); moveTo(originX(screen()) + hat.x + 14, originY(screen()) + hat.y); });
-        steps.add(() -> { shot("finery-6-eye-hover"); click(); });
-        steps.add(() -> log("eye hat rendered " + renderedBefore + " -> " + hatRendered()));
-        // Appearance mode: the hanger switches to the cosmetic slots; put the jack o'lantern on the cosmetic hat.
-        steps.add(() -> { appearanceBefore = screen().appearance; clickAt(originX(screen()) + FineryScreen.HANGER_X + 5, originY(screen()) + FineryScreen.HANGER_Y + 5); });
-        steps.add(() -> log("appearance " + appearanceBefore + " -> " + screen().appearance));
-        steps.add(() -> pick(Items.JACK_O_LANTERN));
-        steps.add(() -> hoverCase("head"));
-        steps.add(this::click);
-        steps.add(() -> { hoverCase("head"); log("cosmetic hat " + AccessoriesCapability.get(MinecraftClient.getInstance().player).getContainers().get("hat").getCosmeticAccessories().getStack(0).getItem()); });
-        steps.add(() -> shot("finery-7-appearance"));
-        steps.add(() -> clickAt(originX(screen()) + FineryScreen.HANGER_X + 5, originY(screen()) + FineryScreen.HANGER_Y + 5));
-        steps.add(() -> log("appearance back " + screen().appearance));
-        // Tab: Finery -> inventory (Accessories' button gone) -> Finery.
-        steps.add(() -> clickAt(originX(screen()) + ToggleTab.left() + 13, originY(screen()) - 14));
+        steps.add(() -> moveTo(cellX(2) + 8, cellY(1) + 8));
+        steps.add(() -> click(1));
+        steps.add(() -> checkWorn("ring", 0, Items.GOLD_NUGGET));
+        steps.add(() -> moveTo(cellX(2) + 8, cellY(1) + 8));
+        steps.add(() -> { shot("finery-2-strip"); click(1); });
+        steps.add(() -> { checkWorn("ring", 1, Items.GOLD_NUGGET); clickSlot(firstEmptyInventorySlot(), SlotActionType.PICKUP); });  // the third nugget back
+        // Shift-click into an accessory slot, then back.
+        steps.add(() -> quickMove(inventorySlot(Items.EMERALD)));
+        steps.add(() -> checkWorn("charm", 0, Items.EMERALD));
+        steps.add(() -> quickMove(accessory("charm", 0)));
+        steps.add(() -> { check(worn("charm", 0).isEmpty(), "charm not taken back"); check(inventorySlot(Items.EMERALD) != null, "emerald not back in the inventory"); });
+        // Double-click collecting nuggets never takes the equipped ring.
+        steps.add(() -> clickSlot(inventorySlot(Items.GOLD_NUGGET), SlotActionType.PICKUP));
+        steps.add(() -> clickSlot(firstEmptyInventorySlot(), SlotActionType.PICKUP_ALL));
         steps.add(() -> {
-            var s = MinecraftClient.getInstance().currentScreen;
-            long buttons = s == null ? -1 : s.children().stream().filter(e -> e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getWidth() == 8 && b.getHeight() == 8).count();
-            log("tab -> " + screenName() + ", accessories 8x8 buttons: " + buttons);
-            shot("finery-8-inventory-tab");
+            check(worn("ring", 0).isOf(Items.GOLD_NUGGET) && worn("ring", 1).isOf(Items.GOLD_NUGGET), "double-click took an equipped ring");
+            clickSlot(firstEmptyInventorySlot(), SlotActionType.PICKUP);
         });
+        // Eye: hover the hat (the eye shows on its top-right corner) and click it, with an empty cursor.
+        steps.add(() -> { renderedBefore = rendered("hat", 0); moveTo(cellX(0) + 14, cellY(0) + 1); });
+        steps.add(this::click);
+        steps.add(() -> { boolean now = rendered("hat", 0); log("eye hat rendered " + renderedBefore + " -> " + now); check(now != renderedBefore, "eye did not toggle"); });
+        // Back to the armour.
+        steps.add(() -> clickAt(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9));
         steps.add(() -> {
-            var s = MinecraftClient.getInstance().currentScreen;
-            int ox = (s.width - 176) / 2, oy = (s.height - 166) / 2;
-            s.mouseClicked(ox + ToggleTab.left() + 13, oy - 14, 0);
+            check(!AccessoryPanel.accessoriesMode, "toggle did not switch back");
+            check(handler().slots.get(5).x == 8 && handler().slots.get(PlayerScreenHandler.OFFHAND_ID).x == 77, "armour slots not back");
+            check(accessories().stream().allMatch(s -> s.x == AccessoryPanel.OFFSCREEN), "accessory slots still on screen");
+            shot("finery-3-armor");
         });
-        steps.add(() -> log("tab back -> " + screenName()));
-        steps.add(() -> MinecraftClient.getInstance().player.closeHandledScreen());
-        steps.add(() -> log("reopen " + AccessoriesClient.attemptToOpenScreen()));
-        steps.add(() -> { log("screen " + screenName()); hoverCase("head"); });
-        steps.add(() -> { shot("finery-5-reopened"); logEquipped("after reopen"); });
-        steps.add(() -> { log("done"); MinecraftClient.getInstance().player.closeHandledScreen(); });
-        steps.add(() -> { MinecraftClient.getInstance().world.disconnect(); MinecraftClient.getInstance().scheduleStop(); });
+        steps.add(() -> client().player.closeHandledScreen());
+        // Death and respawn, then another dimension: the client gets its slots again, same as the server's.
+        steps.add(() -> chat("finery:kill"));
+        steps.add(() -> client().player.requestRespawn());
+        waitTicks(60);
+        waitFor("slots after respawn", ClientSlots::active);
+        steps.add(() -> checkSameSlots("after respawn"));
+        steps.add(() -> chat("finery:nether"));
+        waitTicks(100);
+        waitFor("slots after nether", ClientSlots::active);
+        steps.add(() -> checkSameSlots("after nether"));
+        // Creative inventory: Finery's slots are off screen.
+        steps.add(() -> chat("finery:creative"));
+        steps.add(() -> client().setScreen(new CreativeInventoryScreen(client().player, client().player.networkHandler.getEnabledFeatures(), false)));
+        steps.add(() -> ((CreativeTabInvoker) client().currentScreen).finery$setSelectedTab(
+                Registries.ITEM_GROUP.stream().filter(g -> g.getType() == ItemGroup.Type.INVENTORY).findFirst().orElseThrow()));
+        steps.add(() -> {
+            var slots = ((CreativeInventoryScreen) client().currentScreen).getScreenHandler().slots;
+            long extra = slots.stream().filter(s -> s.getIndex() >= AccessorySlots.FIRST_ACCESSORY_SLOT).count();
+            long shown = slots.stream().filter(s -> s.getIndex() >= AccessorySlots.FIRST_ACCESSORY_SLOT && s.x > -1000).count();
+            log("creative extra slots " + extra + ", on screen " + shown);
+            check(extra > 0 && shown == 0, "creative inventory shows accessory slots");
+            shot("finery-4-creative");
+        });
+        steps.add(() -> { client().setScreen(null); chat("finery:survival"); });
+        steps.add(() -> log("done"));
+        steps.add(() -> { client().world.disconnect(); client().scheduleStop(); });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || steps.isEmpty()) return;
@@ -97,102 +134,140 @@ public class FineryCheckClient implements ClientModInitializer {
         });
     }
 
+    // --- steps ------------------------------------------------------------------------------------------------
+
+    void waitTicks(int ticks) {
+        for (int i = 0; i < ticks; i += 25) steps.add(() -> {});
+    }
+
+    /** A step that repeats (up to 40 times) until the condition holds. */
+    void waitFor(String what, BooleanSupplier condition) {
+        int[] tries = {0};
+        Runnable[] step = new Runnable[1];
+        step[0] = () -> {
+            if (condition.getAsBoolean()) return;
+            if (++tries[0] > 40) throw new IllegalStateException("timed out waiting for " + what);
+            steps.add(0, step[0]);
+        };
+        steps.add(step[0]);
+    }
+
+    static void check(boolean ok, String failure) {
+        if (!ok) throw new IllegalStateException(failure);
+    }
+
     static void log(String message) {
         LOG.info("FINERYCHECK {}", message);
     }
 
-    static String screenName() {
-        var screen = MinecraftClient.getInstance().currentScreen;
-        return screen == null ? "none" : screen.getClass().getSimpleName();
+    static MinecraftClient client() {
+        return MinecraftClient.getInstance();
     }
 
-    static FineryScreen screen() {
-        if (MinecraftClient.getInstance().currentScreen instanceof FineryScreen s) return s;
-        throw new IllegalStateException("Finery screen not open: " + screenName());
+    static PlayerScreenHandler handler() {
+        return client().player.playerScreenHandler;
     }
 
-    /** Screen coordinates of the frame's top-left corner, as HandledScreen centres it. */
-    static int originX(FineryScreen s) { return (s.width - FineryScreen.WIDTH) / 2; }
-    static int originY(FineryScreen s) { return (s.height - FineryScreen.HEIGHT) / 2; }
+    static List<io.wispforest.accessories.client.gui.AccessoriesInternalSlot> accessories() {
+        return ((FineryPlayerHandler) handler()).finery$accessorySlots();
+    }
 
-    double mouseX, mouseY;
-    boolean renderedBefore, appearanceBefore;
+    static InventoryScreen screen() {
+        if (client().currentScreen instanceof InventoryScreen s) return s;
+        throw new IllegalStateException("inventory not open: " + client().currentScreen);
+    }
+
+    static int x() { return ((PanelHost) screen()).finery$x(); }
+    static int y() { return ((PanelHost) screen()).finery$y(); }
+    static int cellX(int column) { return x() + AccessoryPanel.COLUMN_X[column]; }
+    static int cellY(int row) { return y() + AccessoryPanel.ROW_Y[row]; }
+
+    static Slot accessory(String type, int index) {
+        return accessories().stream().filter(s -> s.accessoriesContainer.getSlotName().equals(type) && s.getIndex() == index)
+                .findFirst().orElseThrow(() -> new IllegalStateException("no slot " + type + "/" + index));
+    }
+
+    static ItemStack worn(String type, int index) {
+        return AccessoriesCapability.get(client().player).getContainers().get(type).getAccessories().getStack(index);
+    }
+
+    static boolean rendered(String type, int index) {
+        return AccessoriesCapability.get(client().player).getContainers().get(type).shouldRender(index);
+    }
+
+    static void checkWorn(String type, int index, Item item) {
+        check(worn(type, index).isOf(item), type + "/" + index + " holds " + worn(type, index) + ", not " + item);
+        log("worn " + type + "/" + index + " = " + item);
+    }
+
+    void checkSameSlots(String when) {
+        int size = handler().slots.size();
+        log("slots " + when + " " + size);
+        check(accessories().size() == accessorySlots, "accessory slots " + when + ": " + accessories().size() + ", expected " + accessorySlots);
+    }
+
+    static Slot inventorySlot(Item item) {
+        for (int i = PlayerScreenHandler.INVENTORY_START; i < PlayerScreenHandler.HOTBAR_END; i++) {
+            if (handler().slots.get(i).getStack().isOf(item)) return handler().slots.get(i);
+        }
+        return null;
+    }
+
+    static Slot firstEmptyInventorySlot() {
+        for (int i = PlayerScreenHandler.INVENTORY_START; i < PlayerScreenHandler.HOTBAR_END; i++) {
+            if (!handler().slots.get(i).hasStack()) return handler().slots.get(i);
+        }
+        throw new IllegalStateException("inventory full");
+    }
+
+    static void clickSlot(Slot slot, SlotActionType action) {
+        check(slot != null, "no slot to click");
+        client().interactionManager.clickSlot(handler().syncId, slot.id, 0, action, client().player);
+        log(action + " on slot " + slot.id + ", cursor now " + handler().getCursorStack().getItem());
+    }
+
+    static void quickMove(Slot slot) {
+        clickSlot(slot, SlotActionType.QUICK_MOVE);
+    }
+
+    static void chat(String message) {
+        client().player.networkHandler.sendChatMessage(message);
+    }
+
+    void pick(Item item) {
+        Slot slot = inventorySlot(item);
+        check(slot != null, "no " + item + " in the inventory");
+        moveTo(x() + slot.x + 8, y() + slot.y + 8);
+        click();
+    }
+
+    void moveTo(double x, double y) {
+        var window = client().getWindow();
+        double scale = window.getScaleFactor();
+        GLFW.glfwSetCursorPos(window.getHandle(), x * scale, y * scale);
+        ((MouseAccessor) client().mouse).finery$setX(x * scale);
+        ((MouseAccessor) client().mouse).finery$setY(y * scale);
+        mouseX = x;
+        mouseY = y;
+        screen().mouseMoved(x, y);
+    }
 
     void clickAt(double x, double y) {
         moveTo(x, y);
         click();
     }
 
-    static Slot hatSlot() {
-        return screen().baseSlots.get(new SlotRef("hat", 0));
-    }
-
-    static boolean hatRendered() {
-        return AccessoriesCapability.get(MinecraftClient.getInstance().player).getContainers().get("hat").shouldRender(0);
-    }
-
-    void moveTo(double x, double y) {
-        var client = MinecraftClient.getInstance();
-        double scale = client.getWindow().getScaleFactor();
-        GLFW.glfwSetCursorPos(client.getWindow().getHandle(), x * scale, y * scale);
-        ((dev.cmh.finery.gui.mixin.MouseAccessor) client.mouse).finery$setX(x * scale);
-        ((dev.cmh.finery.gui.mixin.MouseAccessor) client.mouse).finery$setY(y * scale);
-        mouseX = x;
-        mouseY = y;
-        screen().mouseMoved(x, y);
-    }
-
     void click() {
-        FineryScreen s = screen();
-        s.mouseClicked(mouseX, mouseY, 0);
-        s.mouseReleased(mouseX, mouseY, 0);
-        log("click at " + (int) mouseX + "," + (int) mouseY + " cursor now " + s.getScreenHandler().getCursorStack().getItem());
+        click(0);
     }
 
-    void pick(Item item) {
-        FineryScreen s = screen();
-        for (int i = 4; i < 40; i++) {
-            Slot slot = s.getScreenHandler().slots.get(i);
-            if (slot.getStack().isOf(item)) {
-                moveTo(originX(s) + slot.x + 8, originY(s) + slot.y + 8);
-                click();
-                return;
-            }
-        }
-        throw new IllegalStateException("no " + item + " in the inventory");
-    }
-
-    void hoverCase(String group) {
-        FineryScreen s = screen();
-        List<Case> left = s.layout.left(), right = s.layout.right();
-        for (int i = 0; i < left.size(); i++) {
-            if (left.get(i).group().equals(group)) { moveTo(originX(s) + FineryScreen.LEFT_X + 8, originY(s) + FineryScreen.CASE_Y + i * FineryScreen.CASE_STEP + 8); return; }
-        }
-        for (int i = 0; i < right.size(); i++) {
-            if (right.get(i).group().equals(group)) { moveTo(originX(s) + FineryScreen.RIGHT_X + 8, originY(s) + FineryScreen.CASE_Y + i * FineryScreen.CASE_STEP + 8); return; }
-        }
-        throw new IllegalStateException("no case " + group + " in " + s.layout);
-    }
-
-    void hoverFirstCharm() {
-        FineryScreen s = screen();
-        SlotRef first = s.layout.charms().get(0);
-        Slot slot = s.shownSlots().get(first);
-        moveTo(originX(s) + slot.x + 8, originY(s) + slot.y + 8);
+    void click(int button) {
+        screen().mouseClicked(mouseX, mouseY, button);
+        screen().mouseReleased(mouseX, mouseY, button);
+        log("click at " + (int) mouseX + "," + (int) mouseY + " cursor now " + handler().getCursorStack().getItem());
     }
 
     static void shot(String name) {
-        var client = MinecraftClient.getInstance();
-        ScreenshotRecorder.saveScreenshot(client.runDirectory, name + ".png", client.getFramebuffer(), text -> log("shot " + name));
-    }
-
-    static void logEquipped(String when) {
-        var capability = AccessoriesCapability.get(MinecraftClient.getInstance().player);
-        capability.getContainers().forEach((name, container) -> {
-            for (int i = 0; i < container.getSize(); i++) {
-                var stack = container.getAccessories().getStack(i);
-                if (!stack.isEmpty()) log("equipped " + when + " " + name + "/" + i + " = " + stack.getItem());
-            }
-        });
+        ScreenshotRecorder.saveScreenshot(client().runDirectory, name + ".png", client().getFramebuffer(), text -> log("shot " + name));
     }
 }

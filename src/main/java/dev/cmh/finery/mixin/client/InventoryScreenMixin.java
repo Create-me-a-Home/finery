@@ -61,7 +61,7 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
                     finery$panel.toggle(((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen(), finery$recipeButton);
                     finery$updateToggle();
                 })
-                .dimensions(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y, AccessoryPanel.TOGGLE_SIZE, AccessoryPanel.TOGGLE_SIZE)
+                .dimensions(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y, AccessoryPanel.TOGGLE_W, AccessoryPanel.TOGGLE_H)
                 .build());
         if (finery$panel.on() && ((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen() && finery$recipeButton != null) {
             finery$recipeButton.onPress();  // the accessories mode has no recipe book

@@ -22,6 +22,7 @@ import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.slot.Slot;
@@ -51,11 +52,13 @@ public final class AccessoryPanel {
     static final int[] COLUMN_X = {8, 77, 95};
     static final int[] ROW_Y = {8, 26, 44, 62};
     static final int OFFSCREEN = -10000;
-    public static final int TOGGLE_X = 62, TOGGLE_Y = 9, TOGGLE_SIZE = 12;
-    static final int EFFECTS_X = 116, EFFECTS_Y = 8, EFFECTS_W = 52, EFFECTS_H = 66, EFFECT_LINE = 9;
+    /** The toggle: the size of the recipe book button, just right of it (vanilla puts that one at 104,61). */
+    public static final int TOGGLE_X = 126, TOGGLE_Y = 61, TOGGLE_W = 20, TOGGLE_H = 18;
+    /** The effects summary, over the crafting area and above the toggle. */
+    static final int EFFECTS_X = 116, EFFECTS_Y = 8, EFFECTS_W = 52, EFFECTS_H = 46, EFFECT_LINE = 9;
     static final int HIGHLIGHT = 0xFFFFD84A, EMPTY_CELL_SHADE = 0x80000000;
     static final Identifier BLOCK_ATLAS = new Identifier("textures/atlas/blocks.png");
-    // Accessories stitches its slot icons into the block atlas; vanilla's empty armour slot icons are there too.
+    // Accessories stitches its slot icons into the block atlas.
     static final Identifier ACCESSORY_ICON = new Identifier("accessories", "gui/slot/ring");
 
     final PanelHost host;
@@ -221,8 +224,14 @@ public final class AccessoryPanel {
         return accessoriesMode && overOpenStrip(mouseX - host.finery$x(), mouseY - host.finery$y());
     }
 
+    /** The case under the pointer; the open strip covers the cases under it, but not its own case. */
+    Cell hoveredCell(double rx, double ry) {
+        Cell cell = cellAt(rx, ry);
+        return cell != openCell && overOpenStrip(rx, ry) ? null : cell;
+    }
+
     void updateStrip(double rx, double ry) {
-        Cell hovered = overOpenStrip(rx, ry) ? null : cellAt(rx, ry);
+        Cell hovered = hoveredCell(rx, ry);
         Cell next = hovered != null ? hovered : (overOpenStrip(rx, ry) ? openCell : null);
         if (next != null && next.strip().isEmpty()) next = null;
         ItemStack carried = handler.getCursorStack();
@@ -248,7 +257,7 @@ public final class AccessoryPanel {
             AccessoriesInternals.getNetworkHandler().sendToServer(SyncCosmeticToggle.of(null, eye.accessoriesContainer.slotType(), eye.getIndex()));
             return true;
         }
-        Cell hovered = overOpenStrip(rx, ry) ? null : cellAt(rx, ry);
+        Cell hovered = hoveredCell(rx, ry);
         if (hovered != null && !carried.isEmpty()
                 && DropTarget.of(hovered, ref -> byRef.get(ref).canInsert(carried), ref -> byRef.get(ref).hasStack()) instanceof DropTarget.Direct direct
                 && !direct.slot().equals(hovered.primary())) {
@@ -285,7 +294,9 @@ public final class AccessoryPanel {
     public void drawBackground(DrawContext context) {
         if (!accessoriesMode) return;
         int x = host.finery$x(), y = host.finery$y();
-        // Covers the crafting area painted in the background, even with no effect to list.
+        // Covers the crafting area painted in the background, even with no effect to list: first with the pack's
+        // plain background pixel (the tooltip background is slightly see-through), then the tooltip look.
+        context.drawTexture(new Identifier(GuiTextures.INVENTORY), x + EFFECTS_X - 3, y + EFFECTS_Y - 4, EFFECTS_W + 6, EFFECTS_H + 8, 88, 10, 1, 1, 256, 256);
         TooltipBackgroundRenderer.render(context, x + EFFECTS_X, y + EFFECTS_Y, EFFECTS_W, EFFECTS_H, 0);
         drawEffects(context, x, y);
         for (Cell cell : cells) {
@@ -306,9 +317,12 @@ public final class AccessoryPanel {
 
     /** After the inventory foreground (coordinates relative to the frame): highlights, eyes, toggle icon. */
     public void drawForeground(DrawContext context) {
-        var atlas = client.getSpriteAtlas(BLOCK_ATLAS);
-        context.drawSprite(TOGGLE_X + 1, TOGGLE_Y + 1, 0, 10, 10,
-                atlas.apply(accessoriesMode ? PlayerScreenHandler.EMPTY_CHESTPLATE_SLOT_TEXTURE : ACCESSORY_ICON));
+        // The toggle shows where it leads: an accessory from the armour, a chestplate from the accessories.
+        if (accessoriesMode) {
+            context.drawItem(new ItemStack(Items.IRON_CHESTPLATE), TOGGLE_X + 2, TOGGLE_Y + 1);
+        } else {
+            context.drawSprite(TOGGLE_X + 2, TOGGLE_Y + 1, 0, 16, 16, client.getSpriteAtlas(BLOCK_ATLAS).apply(ACCESSORY_ICON));
+        }
         if (!accessoriesMode) return;
         for (SlotRef ref : highlighted) {
             Slot slot = byRef.get(ref);
