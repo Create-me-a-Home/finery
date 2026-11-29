@@ -117,6 +117,21 @@ class CaseTableTest {
     }
 
     @Test
+    void the_case_shows_its_active_item_the_shown_one() {
+        java.util.Set<SlotRef> occupied = java.util.Set.of(new SlotRef("cape", 0), new SlotRef("back", 0));
+        List<Cell> cells = CaseTable.build(packCounts(), List.of(), occupied::contains, new SlotRef("back", 0)::equals);
+        assertEquals(new SlotRef("back", 0), cell(cells, 0, 1).primary());
+        assertEquals(List.of(new SlotRef("cape", 0)), cell(cells, 0, 1).strip());
+    }
+
+    @Test
+    void with_nothing_shown_the_case_shows_its_first_item() {
+        java.util.Set<SlotRef> occupied = java.util.Set.of(new SlotRef("back", 0));
+        List<Cell> cells = CaseTable.build(packCounts(), List.of(), occupied::contains, ref -> false);
+        assertEquals(new SlotRef("back", 0), cell(cells, 0, 1).primary());
+    }
+
+    @Test
     void every_slot_is_placed_once() {
         List<Cell> cells = CaseTable.build(packCounts(), List.of(), ref -> false);
         long placed = cells.stream().mapToLong(c -> (c.primary() == null ? 0 : 1) + c.strip().size()).sum();

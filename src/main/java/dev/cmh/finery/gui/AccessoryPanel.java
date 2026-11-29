@@ -121,7 +121,8 @@ public final class AccessoryPanel {
     String signature() {
         StringBuilder sb = new StringBuilder().append(slots().size());
         for (AccessoriesInternalSlot slot : slots()) {
-            sb.append(',').append(Registries.ITEM.getId(slot.getStack().getItem()));
+            // The shown flag too: a case shows its active item.
+            sb.append(',').append(Registries.ITEM.getId(slot.getStack().getItem())).append(slot.accessoriesContainer.shouldRender(slot.getIndex()) ? '+' : '-');
         }
         return sb.toString();
     }
@@ -141,7 +142,7 @@ public final class AccessoryPanel {
         List<String> typeOrder = counts.keySet().stream()
                 .sorted((a, b) -> order.get(a).equals(order.get(b)) ? a.compareTo(b) : Integer.compare(order.get(b), order.get(a)))
                 .toList();
-        cells = CaseTable.build(counts, typeOrder, ref -> byRef.get(ref).hasStack());
+        cells = CaseTable.build(counts, typeOrder, ref -> byRef.get(ref).hasStack(), this::shown);
         cellOf.clear();
         for (Cell cell : cells) {
             if (cell.primary() != null) cellOf.put(cell.primary(), cell);

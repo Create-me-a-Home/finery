@@ -48,9 +48,17 @@ public final class CaseTable {
     /**
      * @param slotCounts number of slots of each slot type the player has
      * @param typeOrder  Accessories' order of slot types, for the types that go in the {@link #REST} cell
-     * @param occupied   whether a slot holds an item: the first occupied slot of a cell is the one shown in it
+     * @param occupied   whether a slot holds an item
      */
     public static List<Cell> build(Map<String, Integer> slotCounts, List<String> typeOrder, Predicate<SlotRef> occupied) {
+        return build(slotCounts, typeOrder, occupied, ref -> true);
+    }
+
+    /**
+     * @param shown whether the item of a slot is drawn on the character: a case shows its active item, the first
+     *              shown one, else its first item, else its first slot
+     */
+    public static List<Cell> build(Map<String, Integer> slotCounts, List<String> typeOrder, Predicate<SlotRef> occupied, Predicate<SlotRef> shown) {
         Set<String> named = new HashSet<>();
         TABLE.forEach(column -> column.forEach(named::addAll));
         // Types outside the table, in Accessories' order: each joins the case of the type it stands for, or the rest.
@@ -77,7 +85,9 @@ public final class CaseTable {
                         refs.add(new SlotRef(type, i));
                     }
                 }
-                SlotRef primary = refs.stream().filter(occupied).findFirst().orElse(refs.isEmpty() ? null : refs.get(0));
+                SlotRef primary = refs.stream().filter(ref -> occupied.test(ref) && shown.test(ref)).findFirst()
+                        .or(() -> refs.stream().filter(occupied).findFirst())
+                        .orElse(refs.isEmpty() ? null : refs.get(0));
                 refs.remove(primary);
                 cells.add(new Cell(c, r, primary, List.copyOf(refs), SINGLE_PLACE.contains(anchor)));
             }
