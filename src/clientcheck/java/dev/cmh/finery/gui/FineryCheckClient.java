@@ -138,6 +138,23 @@ public class FineryCheckClient implements ClientModInitializer {
             check(extra > 0 && shown == 0, "creative inventory shows accessory slots");
             shot("finery-4-creative");
         });
+        // Creative: the inventory tab's toggle opens the accessories mode; back to the armour, the creative inventory.
+        steps.add(() -> {
+            var s = client().currentScreen;
+            var toggle = s.children().stream().filter(e -> e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.visible
+                    && b.getWidth() == AccessoryPanel.TOGGLE_W && b.getHeight() == AccessoryPanel.TOGGLE_H).map(e -> (net.minecraft.client.gui.widget.ButtonWidget) e).findFirst();
+            check(toggle.isPresent(), "no toggle in the creative inventory tab");
+            toggle.get().onPress();
+        });
+        steps.add(() -> {
+            check(client().currentScreen instanceof InventoryScreen && AccessoryPanel.accessoriesMode, "creative toggle did not open the accessories mode: " + client().currentScreen);
+            shot("finery-4b-creative-accessories");
+            clickAt(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9);
+        });
+        steps.add(() -> {
+            check(client().currentScreen instanceof CreativeInventoryScreen, "armour toggle in creative did not go back to the creative inventory: " + client().currentScreen);
+            log("creative toggle there and back");
+        });
         steps.add(() -> { client().setScreen(null); chat("finery:survival"); });
         steps.add(() -> log("done"));
         steps.add(() -> { client().world.disconnect(); client().scheduleStop(); });

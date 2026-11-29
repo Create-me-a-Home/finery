@@ -2,10 +2,11 @@
 
 [Accessories](https://modrinth.com/mod/accessories) slots in the vanilla inventory, made for the [Create Me a Home](https://modrinth.com/modpack/create-me-a-home) modpack (Fabric, Minecraft 1.20.1).
 
-- A button next to the recipe book switches the inventory between Armor and Accessories, in place: no other screen to open, no wait for the server.
+- A button next to the recipe book switches the inventory between Armor and Accessories, in place: no other screen to open, no wait for the server. In creative, the inventory tab has the same button.
 - In the accessories mode, twelve cases take the place of the armour and sit beside your character, each at the height of its body part: hat, cape and back, belt, shoes; face, necklace, charm, anklet; hands, rings, wrists, and everything else. A case with several slots (two rings, cape and back) unfolds them in a strip when you hover it or drag an item over it. Other mods' slots join the case they stand for (the Aether's rings with the rings, its gloves with the hands; Trinkets slots by body part).
 - Dropping an item on a case puts it in the only free slot that takes it. Shift-click fills accessories first in the accessories mode, armour first in the armour mode.
-- A bubble on each item shows whether your character wears it visibly: green shown, orange hidden behind another item of the same place, red hidden. Cases that are a single place on the character (hat, cape and back, face, necklace, hands, shoes) show one item at a time: click an orange bubble to show that item instead.
+- A bubble on each item shows whether your character wears it visibly: green shown, grey hidden behind another item of the same place, red hidden. Cases that are a single place on the character (hat, cape and back, face, necklace, hands, shoes) show one item at a time, and the case shows that item: click a grey bubble to show another item instead.
+- The Whispering Amulet, Finery's own charm, is a rare fishing treasure. It has a little secret.
 - The crafting area adds up the effects of everything you wear, armour included ("+10 Armor"); hover a line to see which items give it.
 - In the accessories mode, other mods' buttons over the cases are hidden (they come back with the armour).
 - No text on screen: empty slots show what they take, and names are in the tooltips.
@@ -26,6 +27,10 @@ Vanilla inventory textures:
 Create Style Interface resource pack:
 
 ![Finery with Create Style Interface](docs/screenshots/create-style.png)
+
+## Credits
+
+- Whispering Amulet texture: `artifact_amulet` from [unused-textures](https://github.com/malcolmriley/unused-textures) by malcolmriley, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), unchanged.
 
 ## Building
 

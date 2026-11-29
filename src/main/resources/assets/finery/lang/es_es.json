@@ -1,5 +1,7 @@
 {
   "finery.toggle.accessories": "Accesorios",
   "finery.toggle.armor": "Armadura",
-  "finery.slot.generic": "Accesorio"
+  "finery.slot.generic": "Accesorio",
+  "item.finery.whispering_amulet": "Amuleto susurrante",
+  "item.finery.whispering_amulet.lore": "Parece susurrar..."
 }

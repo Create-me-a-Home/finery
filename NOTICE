@@ -20,4 +20,8 @@ Additional terms, under section 7 of the GNU General Public License version 3:
 
 The artistic direction of this work (style, palettes, shapes, compositions, choices of what is
 shown and how) is Peyrlac's. Parts made by other authors keep their own licenses and are
-credited in the README or in the NOTICE files of this repository.
+credited in the README or in the NOTICE files of this repository:
+
+- src/main/resources/assets/finery/textures/item/whispering_amulet.png: "artifact_amulet" by
+  malcolmriley, https://github.com/malcolmriley/unused-textures, licensed under Creative Commons
+  Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/), unchanged.

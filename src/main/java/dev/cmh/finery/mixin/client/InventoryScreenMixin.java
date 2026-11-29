@@ -6,6 +6,7 @@ import dev.cmh.finery.gui.AccessoryPanel;
 import dev.cmh.finery.gui.PanelHost;
 import io.wispforest.accessories.Accessories;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.ingame.AbstractInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
@@ -23,6 +24,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -36,6 +38,8 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
     @Unique private AccessoryPanel finery$panel;
     @Unique private ButtonWidget finery$toggle;
     @Unique private ButtonWidget finery$recipeButton;
+    /** In creative, this screen was opened for the accessories mode (it goes back to the creative inventory after). */
+    @Unique private boolean finery$creativeAccessories;
     /** Other mods' buttons hidden in the accessories mode, shown again in the armour mode. */
     @Unique private final List<ClickableWidget> finery$hidden = new ArrayList<>();
     /** owo-lib layer components moved off the accessories mode (null when owo-lib is not installed). */
@@ -50,6 +54,24 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
     @Override public Slot finery$focusedSlot() { return this.focusedSlot; }
     @Override public AccessoryPanel finery$panel() { return finery$panel; }
     @Override public void finery$click(Slot slot, int button) { this.onMouseClick(slot, slot.id, button, SlotActionType.PICKUP); }
+
+    /**
+     * In creative, vanilla swaps this screen for the creative inventory. The accessories mode stays here (slots move,
+     * clicks go through the inventory menu as in survival); back to the armour, the creative inventory returns.
+     */
+    @Redirect(method = "init", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayerInteractionManager;hasCreativeInventory()Z"))
+    private boolean finery$openForAccessories(ClientPlayerInteractionManager manager) {
+        // Only an opening asked for the accessories mode (toggle, Accessories' key) stays; the inventory key does not.
+        finery$creativeAccessories = AccessoryPanel.takeCreativeRequest() && ClientSlots.active();
+        return manager.hasCreativeInventory() && !finery$creativeAccessories;
+    }
+
+    @Redirect(method = "handledScreenTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayerInteractionManager;hasCreativeInventory()Z"))
+    private boolean finery$stayForAccessories(ClientPlayerInteractionManager manager) {
+        return manager.hasCreativeInventory() && !(finery$creativeAccessories && AccessoryPanel.accessoriesMode);
+    }
 
     @Inject(method = "init", at = @At("TAIL"))
     private void finery$init(CallbackInfo ci) {

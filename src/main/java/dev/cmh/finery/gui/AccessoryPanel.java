@@ -2,6 +2,7 @@ package dev.cmh.finery.gui;
 
 import dev.cmh.finery.gui.GuiTextures.Element;
 import dev.cmh.finery.gui.GuiTextures.TextureRegion;
+import dev.cmh.finery.item.FineryItems;
 import dev.cmh.finery.layout.CaseTable;
 import dev.cmh.finery.layout.CaseTable.Cell;
 import dev.cmh.finery.layout.CaseTable.SlotRef;
@@ -51,6 +52,21 @@ import java.util.Set;
 public final class AccessoryPanel {
     /** The mode the inventory opens in; kept until the game closes. */
     public static boolean accessoriesMode;
+    /** In creative, the next inventory opened is for the accessories mode (set by the toggle and Accessories' key). */
+    private static boolean creativeRequest;
+
+    /** Opens the player's inventory in the accessories mode, in creative too. */
+    public static void openAccessories(MinecraftClient client) {
+        accessoriesMode = true;
+        creativeRequest = true;
+        client.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(client.player));
+    }
+
+    public static boolean takeCreativeRequest() {
+        boolean request = creativeRequest;
+        creativeRequest = false;
+        return request;
+    }
 
     static final int[] COLUMN_X = {8, 77, 95};
     /** Height of the top of the frame the accessories mode takes over: cases, character and summary. */
@@ -62,9 +78,6 @@ public final class AccessoryPanel {
     /** The effects summary, over the crafting area and above the toggle. */
     static final int EFFECTS_X = 116, EFFECTS_Y = 8, EFFECTS_W = 52, EFFECTS_H = 46, EFFECT_LINE = 9;
     static final int HIGHLIGHT = 0xFFFFD84A, EMPTY_CELL_SHADE = 0x80000000;
-    static final Identifier BLOCK_ATLAS = new Identifier("textures/atlas/blocks.png");
-    // Accessories stitches its slot icons into the block atlas.
-    static final Identifier ACCESSORY_ICON = new Identifier("accessories", "gui/slot/ring");
 
     final PanelHost host;
     final PlayerScreenHandler handler;
@@ -375,17 +388,8 @@ public final class AccessoryPanel {
 
     /** After the inventory foreground (coordinates relative to the frame): highlights, eyes, toggle icon. */
     public void drawForeground(DrawContext context) {
-        // The toggle shows where it leads, at 12 px in the button: an accessory from the armour, a chestplate from
-        // the accessories.
-        context.getMatrices().push();
-        context.getMatrices().translate(TOGGLE_X + 4, TOGGLE_Y + 3, 0);
-        context.getMatrices().scale(0.75f, 0.75f, 1);
-        if (accessoriesMode) {
-            context.drawItem(new ItemStack(Items.IRON_CHESTPLATE), 0, 0);
-        } else {
-            context.drawSprite(0, 0, 0, 16, 16, client.getSpriteAtlas(BLOCK_ATLAS).apply(ACCESSORY_ICON));
-        }
-        context.getMatrices().pop();
+        // The toggle shows where it leads: Finery's amulet from the armour, a chestplate from the accessories.
+        context.drawItem(new ItemStack(accessoriesMode ? Items.IRON_CHESTPLATE : FineryItems.WHISPERING_AMULET), TOGGLE_X + 2, TOGGLE_Y + 1);
         if (!accessoriesMode) return;
         for (SlotRef ref : highlighted) {
             Slot slot = byRef.get(ref);
