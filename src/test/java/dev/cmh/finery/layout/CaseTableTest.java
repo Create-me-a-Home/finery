@@ -70,6 +70,53 @@ class CaseTableTest {
     }
 
     @Test
+    void aether_alternatives_join_their_cells() {
+        Map<String, Integer> counts = packCounts();
+        counts.put("aether_ring", 2);
+        counts.put("aether_gloves", 1);
+        counts.put("aether_pendant", 1);
+        counts.put("aether_cape", 1);
+        counts.put("aether_shield", 1);
+        counts.put("aether_accessory", 2);
+        List<Cell> cells = CaseTable.build(counts, List.of("aether_accessory", "aether_shield"), ref -> false);
+        assertEquals(List.of(new SlotRef("ring", 1), new SlotRef("aether_ring", 0), new SlotRef("aether_ring", 1)), cell(cells, 2, 1).strip());
+        assertEquals(List.of(new SlotRef("aether_gloves", 0)), cell(cells, 2, 0).strip());
+        assertEquals(List.of(new SlotRef("aether_pendant", 0)), cell(cells, 1, 1).strip());
+        assertEquals(List.of(new SlotRef("back", 0), new SlotRef("aether_cape", 0)), cell(cells, 0, 1).strip());
+        assertEquals(List.of(new SlotRef("aether_accessory", 0), new SlotRef("aether_accessory", 1), new SlotRef("aether_shield", 0)), cell(cells, 1, 2).strip());
+    }
+
+    @Test
+    void trinket_groups_follow_their_body_part() {
+        Map<String, Integer> counts = new HashMap<>(Map.of("hat", 1, "belt", 1, "hand", 1, "cape", 1, "shoes", 1));
+        counts.put("trinket_group_head-mask", 1);
+        counts.put("trinket_group_chest-potion", 2);
+        counts.put("trinket_group_legs-quiver", 1);
+        counts.put("trinket_group_feet-aglet", 1);
+        counts.put("trinket_group_hand-clipboard", 1);
+        counts.put("trinket_group_offhand-glove", 1);
+        List<Cell> cells = CaseTable.build(counts, List.of(), ref -> false);
+        assertEquals(List.of(new SlotRef("trinket_group_head-mask", 0)), cell(cells, 0, 0).strip());
+        assertEquals(List.of(new SlotRef("trinket_group_chest-potion", 0), new SlotRef("trinket_group_chest-potion", 1)), cell(cells, 0, 1).strip());
+        assertEquals(List.of(new SlotRef("trinket_group_legs-quiver", 0)), cell(cells, 0, 2).strip());
+        assertEquals(List.of(new SlotRef("trinket_group_feet-aglet", 0)), cell(cells, 0, 3).strip());
+        assertEquals(List.of(new SlotRef("trinket_group_hand-clipboard", 0), new SlotRef("trinket_group_offhand-glove", 0)), cell(cells, 2, 0).strip());
+    }
+
+    @Test
+    void unknown_trinket_group_goes_to_rest() {
+        List<Cell> cells = CaseTable.build(Map.of("trinket_group_calendar-calendarslot", 1), List.of(), ref -> false);
+        assertEquals(new SlotRef("trinket_group_calendar-calendarslot", 0), cell(cells, 2, 3).primary());
+    }
+
+    @Test
+    void exclusive_cells_are_the_single_place_ones() {
+        List<Cell> cells = CaseTable.build(packCounts(), List.of(), ref -> false);
+        List<String> exclusive = cells.stream().filter(Cell::exclusive).map(c -> c.column() + "," + c.row()).toList();
+        assertEquals(List.of("0,0", "0,1", "0,3", "1,0", "1,1", "2,0"), exclusive);
+    }
+
+    @Test
     void every_slot_is_placed_once() {
         List<Cell> cells = CaseTable.build(packCounts(), List.of(), ref -> false);
         long placed = cells.stream().mapToLong(c -> (c.primary() == null ? 0 : 1) + c.strip().size()).sum();
