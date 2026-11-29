@@ -72,8 +72,10 @@ public class PackCheck implements ClientModInitializer {
             log("original game mode " + read() + ", accessory slots " + accessories().size());
             command("gamemode survival");
             for (String effect : List.of("resistance", "regeneration", "fire_resistance", "saturation")) command("effect give @s minecraft:" + effect + " 900 255 true");
-            ITEMS.stream().filter(item -> where(item).equals("nowhere")).forEach(item -> command("give @s " + item));
-            if (where("minecraft:stick").equals("nowhere")) command("give @s minecraft:stick");
+            // Only what the check gives is written down, and only that is taken back: the player's own items stay.
+            java.util.stream.Stream.concat(ITEMS.stream(), java.util.stream.Stream.of("minecraft:stick"))
+                    .filter(item -> where(item).equals("nowhere"))
+                    .forEach(item -> { command("give @s " + item); write(read() + System.lineSeparator() + "gave " + item); });
         });
         steps.add(() -> { AccessoryPanel.accessoriesMode = false; client().setScreen(new InventoryScreen(client().player)); });
         steps.add(() -> { moveTo(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9); log("gui scale " + client().getWindow().getScaleFactor()); });
@@ -181,12 +183,12 @@ public class PackCheck implements ClientModInitializer {
         steps.add(() -> { moveTo(x() + AccessoryPanel.TOGGLE_X + 10, y() + AccessoryPanel.TOGGLE_Y + 9); shot("market-1-armor-vanilla"); });
         steps.add(() -> { AccessoryPanel.accessoriesMode = true; client().setScreen(new InventoryScreen(client().player)); });
         for (String item : ITEMS) {
-            steps.add(() -> { Slot slot = accessorySlotHolding(item); if (slot != null) clickSlot(slot, SlotActionType.QUICK_MOVE); });
+            // Back to the inventory, only an item the check gave (one the player wore before stays worn).
+            steps.add(() -> { Slot slot = accessorySlotHolding(item); if (slot != null && read().contains("gave " + item)) clickSlot(slot, SlotActionType.QUICK_MOVE); });
         }
         steps.add(() -> {
             client().player.closeHandledScreen();
-            ITEMS.forEach(item -> command("clear @s " + item + " 1"));
-            command("clear @s minecraft:stick 1");
+            read().lines().filter(line -> line.startsWith("gave ")).forEach(line -> command("clear @s " + line.substring(5) + " 1"));
             command("effect clear @s");
             String gameMode = read().lines().findFirst().orElse("survival");
             command("gamemode " + gameMode);
