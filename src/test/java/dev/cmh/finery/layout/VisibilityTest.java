@@ -27,8 +27,8 @@ class VisibilityTest {
     }
 
     @Test
-    void hidden_item_behind_a_shown_one_of_a_single_place_case_is_orange() {
-        assertEquals(State.ORANGE, Visibility.state(BACK, CAPE_CASE, Set.of(CAPE)::contains, BOTH::contains));
+    void hidden_item_behind_a_shown_one_of_a_single_place_case_is_grey() {
+        assertEquals(State.GREY, Visibility.state(BACK, CAPE_CASE, Set.of(CAPE)::contains, BOTH::contains));
     }
 
     @Test
@@ -42,7 +42,7 @@ class VisibilityTest {
     }
 
     @Test
-    void clicking_an_orange_item_shows_it_and_hides_the_shown_one() {
+    void clicking_a_grey_item_shows_it_and_hides_the_shown_one() {
         assertEquals(List.of(BACK, CAPE), Visibility.toggles(CAPE_CASE, BACK, Set.of(CAPE)::contains, BOTH::contains));
     }
 

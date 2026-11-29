@@ -333,7 +333,7 @@ public final class AccessoryPanel {
         return Visibility.state(ref, cellOf.get(ref), this::shown, this::occupied);
     }
 
-    /** The bubble sits on an item's top-right corner; green shows on hover, orange and red stay. */
+    /** The bubble sits on an item's top-right corner; green shows on hover, grey and red stay. */
     boolean bubbleVisible(AccessoriesInternalSlot slot) {
         return slot.x != OFFSCREEN && slot.hasStack() && cellOf.containsKey(ref(slot))
                 && (slot == host.finery$focusedSlot() || bubbleState(slot) != Visibility.State.GREEN);
@@ -341,7 +341,7 @@ public final class AccessoryPanel {
 
     AccessoriesInternalSlot bubbleAt(double rx, double ry) {
         for (AccessoriesInternalSlot slot : slots()) {
-            if (bubbleVisible(slot) && within(slot.x + 11, slot.y - 2, 7, 7, rx, ry)) return slot;
+            if (bubbleVisible(slot) && within(slot.x + 11, slot.y - 2, 7, 7, rx, ry)) return slot;  // a little wider than the bubble
         }
         return null;
     }
@@ -397,10 +397,10 @@ public final class AccessoryPanel {
             if (bubbleVisible(slot)) {
                 Element bubble = switch (bubbleState(slot)) {
                     case GREEN -> Element.BUBBLE_GREEN;
-                    case ORANGE -> Element.BUBBLE_ORANGE;
+                    case GREY -> Element.BUBBLE_GREY;
                     case RED -> Element.BUBBLE_RED;
                 };
-                drawRegion(context, bubble, slot.x + 11, slot.y - 2, 7, 7);
+                drawRegion(context, bubble, slot.x + 12, slot.y - 1, 5, 5);
             }
         }
         context.getMatrices().pop();

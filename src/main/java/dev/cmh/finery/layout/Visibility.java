@@ -12,14 +12,14 @@ import java.util.function.Predicate;
  * button: showing one hides the others, and an item equipped there while another is shown stays hidden. Pure Java.
  */
 public final class Visibility {
-    /** Green: shown. Orange: hidden because another item of its single-place case is shown. Red: hidden. */
-    public enum State { GREEN, ORANGE, RED }
+    /** Green: shown. Grey: hidden because another item of its single-place case is shown. Red: hidden. */
+    public enum State { GREEN, GREY, RED }
 
     private Visibility() {}
 
     public static State state(SlotRef ref, Cell cell, Predicate<SlotRef> shown, Predicate<SlotRef> occupied) {
         if (shown.test(ref)) return State.GREEN;
-        return cell.exclusive() && !shownOthers(cell, ref, shown, occupied).isEmpty() ? State.ORANGE : State.RED;
+        return cell.exclusive() && !shownOthers(cell, ref, shown, occupied).isEmpty() ? State.GREY : State.RED;
     }
 
     /** The slots whose visibility to switch when the player clicks a slot's bubble. */
