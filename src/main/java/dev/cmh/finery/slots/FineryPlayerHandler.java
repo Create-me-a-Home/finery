@@ -20,4 +20,7 @@ public interface FineryPlayerHandler {
 
     /** Whether Finery's slots were built (possibly zero of them): the player has the accessories mode. */
     boolean finery$active();
+
+    /** Shift-click fills accessory slots before the armour (the player's inventory is in the accessories mode). */
+    void finery$setAccessoriesFirst(boolean accessoriesFirst);
 }

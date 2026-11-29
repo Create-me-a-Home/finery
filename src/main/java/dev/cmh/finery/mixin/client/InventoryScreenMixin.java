@@ -1,6 +1,7 @@
 package dev.cmh.finery.mixin.client;
 
 import dev.cmh.finery.client.ClientSlots;
+import dev.cmh.finery.client.OwoLayers;
 import dev.cmh.finery.gui.AccessoryPanel;
 import dev.cmh.finery.gui.PanelHost;
 import io.wispforest.accessories.Accessories;
@@ -9,7 +10,9 @@ import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.ingame.AbstractInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.tooltip.Tooltip;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.client.gui.widget.TexturedButtonWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.screen.PlayerScreenHandler;
@@ -23,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** The Armor <-> Accessories toggle and Finery's accessories mode, on the player's inventory screen. */
@@ -32,6 +36,10 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
     @Unique private AccessoryPanel finery$panel;
     @Unique private ButtonWidget finery$toggle;
     @Unique private ButtonWidget finery$recipeButton;
+    /** Other mods' buttons hidden in the accessories mode, shown again in the armour mode. */
+    @Unique private final List<ClickableWidget> finery$hidden = new ArrayList<>();
+    /** owo-lib layer components moved off the accessories mode (null when owo-lib is not installed). */
+    @Unique private OwoLayers finery$owo;
 
     public InventoryScreenMixin(PlayerScreenHandler handler, PlayerInventory inventory, Text title) {
         super(handler, inventory, title);
@@ -57,9 +65,12 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
                 .filter(e -> e instanceof TexturedButtonWidget b && b.getWidth() == 20 && b.getHeight() == 18)
                 .findFirst().orElse(null);
         finery$panel = new AccessoryPanel(this, this.handler);
+        finery$hidden.clear();
+        finery$owo = FabricLoader.getInstance().isModLoaded("owo") ? new OwoLayers() : null;
         finery$toggle = this.addDrawableChild(ButtonWidget.builder(Text.empty(), b -> {
                     finery$panel.toggle(((InventoryScreen) (Object) this).getRecipeBookWidget().isOpen(), finery$recipeButton);
                     finery$updateToggle();
+                    ClientSlots.sendMode(finery$panel.on());
                 })
                 .dimensions(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y, AccessoryPanel.TOGGLE_W, AccessoryPanel.TOGGLE_H)
                 .build());
@@ -67,6 +78,7 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
             finery$recipeButton.onPress();  // the accessories mode has no recipe book
         }
         finery$updateToggle();
+        ClientSlots.sendMode(finery$panel.on());
     }
 
     @Unique
@@ -80,7 +92,32 @@ public abstract class InventoryScreenMixin extends AbstractInventoryScreen<Playe
         finery$toggle.setPosition(this.x + AccessoryPanel.TOGGLE_X, this.y + AccessoryPanel.TOGGLE_Y);  // the recipe book moves the frame
         if (finery$recipeButton != null) finery$recipeButton.visible = !finery$panel.on();
         this.titleX = finery$panel.on() ? -10000 : VANILLA_TITLE_X;
+        finery$hideOthers(finery$panel.on());
         finery$panel.beforeRender(mouseX, mouseY);
+    }
+
+    /**
+     * In the accessories mode, other mods' buttons and owo-lib layer components in the top of the frame (cases,
+     * character and summary) are hidden; they come back in the armour mode.
+     */
+    @Unique
+    private void finery$hideOthers(boolean accessories) {
+        int top = AccessoryPanel.TOP_HEIGHT;
+        if (accessories) {
+            for (Element child : this.children()) {
+                if (child instanceof ClickableWidget w && w != finery$toggle && w != finery$recipeButton && w.visible
+                        && w.getX() < this.x + this.backgroundWidth && w.getX() + w.getWidth() > this.x
+                        && w.getY() < this.y + top && w.getY() + w.getHeight() > this.y) {
+                    w.visible = false;
+                    finery$hidden.add(w);
+                }
+            }
+            if (finery$owo != null) finery$owo.hide(this, this.x, this.y, this.backgroundWidth, top);
+        } else {
+            finery$hidden.forEach(w -> w.visible = true);
+            finery$hidden.clear();
+            if (finery$owo != null) finery$owo.restore();
+        }
     }
 
     @Inject(method = "render", at = @At("TAIL"))

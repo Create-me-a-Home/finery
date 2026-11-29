@@ -6,6 +6,7 @@ import dev.cmh.finery.layout.CaseTable;
 import dev.cmh.finery.layout.CaseTable.Cell;
 import dev.cmh.finery.layout.CaseTable.SlotRef;
 import dev.cmh.finery.layout.DropTarget;
+import dev.cmh.finery.layout.Visibility;
 import dev.cmh.finery.mixin.SlotPositionAccessor;
 import dev.cmh.finery.slots.FineryPlayerHandler;
 import io.wispforest.accessories.AccessoriesInternals;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.tooltip.TooltipBackgroundRenderer;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.client.texture.NativeImage;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -29,6 +31,7 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Language;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -50,6 +53,8 @@ public final class AccessoryPanel {
     public static boolean accessoriesMode;
 
     static final int[] COLUMN_X = {8, 77, 95};
+    /** Height of the top of the frame the accessories mode takes over: cases, character and summary. */
+    public static final int TOP_HEIGHT = 80;
     static final int[] ROW_Y = {8, 26, 44, 62};
     static final int OFFSCREEN = -10000;
     /** The toggle: the size of the recipe book button, just right of it (vanilla puts that one at 104,61). */
@@ -69,8 +74,13 @@ public final class AccessoryPanel {
     List<Cell> cells = List.of();
     Cell openCell;
     Set<SlotRef> highlighted = Set.of();
-    List<EffectLines.EffectLine> effects = List.of();
-    final Map<String, ItemStack> effectIcons = new HashMap<>();
+    /** A line of the effects summary: an optional item icon, its text, and what its tooltip lists. */
+    record EffectRow(ItemStack icon, Text text, List<Text> tooltip) {}
+
+    List<EffectRow> effects = List.of();
+    final Map<SlotRef, Cell> cellOf = new HashMap<>();
+    /** What each accessory slot held at the last rebuild, to spot newly equipped items (null before the first). */
+    Map<SlotRef, String> previousItems;
     int effectScroll;
     String signature = "";
     boolean placedAccessories;
@@ -132,9 +142,49 @@ public final class AccessoryPanel {
                 .sorted((a, b) -> order.get(a).equals(order.get(b)) ? a.compareTo(b) : Integer.compare(order.get(b), order.get(a)))
                 .toList();
         cells = CaseTable.build(counts, typeOrder, ref -> byRef.get(ref).hasStack());
+        cellOf.clear();
+        for (Cell cell : cells) {
+            if (cell.primary() != null) cellOf.put(cell.primary(), cell);
+            cell.strip().forEach(ref -> cellOf.put(ref, cell));
+        }
         openCell = openCell == null ? null : cells.stream().filter(c -> c.column() == openCell.column() && c.row() == openCell.row()).findFirst().orElse(null);
+        hideNewlyEquipped();
         effects = collectEffects();
         effectScroll = Math.min(effectScroll, Math.max(0, effects.size() - EFFECTS_H / EFFECT_LINE));
+    }
+
+    boolean shown(SlotRef ref) {
+        AccessoriesInternalSlot slot = byRef.get(ref);
+        return slot != null && slot.accessoriesContainer.shouldRender(slot.getIndex());
+    }
+
+    boolean occupied(SlotRef ref) {
+        AccessoriesInternalSlot slot = byRef.get(ref);
+        return slot != null && slot.hasStack();
+    }
+
+    static SlotRef ref(AccessoriesInternalSlot slot) {
+        return new SlotRef(slot.accessoriesContainer.getSlotName(), slot.getIndex());
+    }
+
+    /** An item equipped in a single-place case where another item is shown arrives hidden: the shown one keeps the place. */
+    void hideNewlyEquipped() {
+        Map<SlotRef, String> items = new HashMap<>();
+        byRef.forEach((ref, slot) -> items.put(ref, slot.hasStack() ? Registries.ITEM.getId(slot.getStack().getItem()).toString() : ""));
+        if (previousItems != null) {
+            items.forEach((ref, item) -> {
+                boolean newlyEquipped = !item.isEmpty() && !item.equals(previousItems.getOrDefault(ref, ""));
+                if (newlyEquipped && cellOf.containsKey(ref) && Visibility.hideOnEquip(cellOf.get(ref), ref, this::shown, this::occupied)) {
+                    toggleRender(ref);
+                }
+            });
+        }
+        previousItems = items;
+    }
+
+    void toggleRender(SlotRef ref) {
+        AccessoriesInternalSlot slot = byRef.get(ref);
+        AccessoriesInternals.getNetworkHandler().sendToServer(SyncCosmeticToggle.of(null, slot.accessoriesContainer.slotType(), slot.getIndex()));
     }
 
     static void move(Slot slot, int x, int y) {
@@ -247,14 +297,15 @@ public final class AccessoryPanel {
         openCell = next;
     }
 
-    /** @return true if the panel handled the click (eye, or a drop on a case that goes to one of its hidden slots) */
+    /** @return true if the panel handled the click (bubble, or a drop on a case that goes to one of its hidden slots) */
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (!accessoriesMode) return false;
         double rx = mouseX - host.finery$x(), ry = mouseY - host.finery$y();
         ItemStack carried = handler.getCursorStack();
-        AccessoriesInternalSlot eye = carried.isEmpty() ? eyeAt(rx, ry) : null;  // carrying an item, a click drops it
-        if (button == 0 && eye != null) {
-            AccessoriesInternals.getNetworkHandler().sendToServer(SyncCosmeticToggle.of(null, eye.accessoriesContainer.slotType(), eye.getIndex()));
+        AccessoriesInternalSlot bubble = carried.isEmpty() ? bubbleAt(rx, ry) : null;  // carrying an item, a click drops it
+        if (button == 0 && bubble != null) {
+            SlotRef ref = ref(bubble);
+            Visibility.toggles(cellOf.get(ref), ref, this::shown, this::occupied).forEach(this::toggleRender);
             return true;
         }
         Cell hovered = hoveredCell(rx, ry);
@@ -274,16 +325,22 @@ public final class AccessoryPanel {
         return true;
     }
 
-    // --- eye ----------------------------------------------------------------------------------------------------
+    // --- visibility bubble --------------------------------------------------------------------------------------
 
-    /** The eye sits on a slot's top-right corner; it shows on hover, and stays (crossed) while the slot is hidden. */
-    boolean eyeVisible(AccessoriesInternalSlot slot) {
-        return slot.x != OFFSCREEN && (slot == host.finery$focusedSlot() || !slot.accessoriesContainer.shouldRender(slot.getIndex()));
+    Visibility.State bubbleState(AccessoriesInternalSlot slot) {
+        SlotRef ref = ref(slot);
+        return Visibility.state(ref, cellOf.get(ref), this::shown, this::occupied);
     }
 
-    AccessoriesInternalSlot eyeAt(double rx, double ry) {
+    /** The bubble sits on an item's top-right corner; green shows on hover, orange and red stay. */
+    boolean bubbleVisible(AccessoriesInternalSlot slot) {
+        return slot.x != OFFSCREEN && slot.hasStack() && cellOf.containsKey(ref(slot))
+                && (slot == host.finery$focusedSlot() || bubbleState(slot) != Visibility.State.GREEN);
+    }
+
+    AccessoriesInternalSlot bubbleAt(double rx, double ry) {
         for (AccessoriesInternalSlot slot : slots()) {
-            if (eyeVisible(slot) && within(slot.x + 11, slot.y - 3, 7, 7, rx, ry)) return slot;
+            if (bubbleVisible(slot) && within(slot.x + 11, slot.y - 2, 7, 7, rx, ry)) return slot;
         }
         return null;
     }
@@ -317,12 +374,17 @@ public final class AccessoryPanel {
 
     /** After the inventory foreground (coordinates relative to the frame): highlights, eyes, toggle icon. */
     public void drawForeground(DrawContext context) {
-        // The toggle shows where it leads: an accessory from the armour, a chestplate from the accessories.
+        // The toggle shows where it leads, at 12 px in the button: an accessory from the armour, a chestplate from
+        // the accessories.
+        context.getMatrices().push();
+        context.getMatrices().translate(TOGGLE_X + 4, TOGGLE_Y + 3, 0);
+        context.getMatrices().scale(0.75f, 0.75f, 1);
         if (accessoriesMode) {
-            context.drawItem(new ItemStack(Items.IRON_CHESTPLATE), TOGGLE_X + 2, TOGGLE_Y + 1);
+            context.drawItem(new ItemStack(Items.IRON_CHESTPLATE), 0, 0);
         } else {
-            context.drawSprite(TOGGLE_X + 2, TOGGLE_Y + 1, 0, 16, 16, client.getSpriteAtlas(BLOCK_ATLAS).apply(ACCESSORY_ICON));
+            context.drawSprite(0, 0, 0, 16, 16, client.getSpriteAtlas(BLOCK_ATLAS).apply(ACCESSORY_ICON));
         }
+        context.getMatrices().pop();
         if (!accessoriesMode) return;
         for (SlotRef ref : highlighted) {
             Slot slot = byRef.get(ref);
@@ -331,62 +393,105 @@ public final class AccessoryPanel {
         context.getMatrices().push();
         context.getMatrices().translate(0, 0, 300);  // above items
         for (AccessoriesInternalSlot slot : slots()) {
-            if (eyeVisible(slot)) {
-                boolean shown = slot.accessoriesContainer.shouldRender(slot.getIndex());
-                drawRegion(context, shown ? Element.EYE : Element.EYE_OFF, slot.x + 11, slot.y - 3, 7, 7);
+            if (bubbleVisible(slot)) {
+                Element bubble = switch (bubbleState(slot)) {
+                    case GREEN -> Element.BUBBLE_GREEN;
+                    case ORANGE -> Element.BUBBLE_ORANGE;
+                    case RED -> Element.BUBBLE_RED;
+                };
+                drawRegion(context, bubble, slot.x + 11, slot.y - 2, 7, 7);
             }
         }
         context.getMatrices().pop();
     }
 
-    /** After everything (screen coordinates): the name of an empty accessory slot under the pointer. */
+    /** After everything (screen coordinates): the name of an empty accessory slot, or what makes up an effect. */
     public void drawTooltip(DrawContext context, int mouseX, int mouseY) {
-        if (accessoriesMode && handler.getCursorStack().isEmpty()
-                && host.finery$focusedSlot() instanceof AccessoriesInternalSlot s && !s.hasStack()) {
+        if (!accessoriesMode || !handler.getCursorStack().isEmpty()) return;
+        if (host.finery$focusedSlot() instanceof AccessoriesInternalSlot s && !s.hasStack()) {
             context.drawTooltip(client.textRenderer, s.getTooltipData(), Optional.empty(), mouseX, mouseY);
+            return;
+        }
+        double rx = mouseX - host.finery$x(), ry = mouseY - host.finery$y();
+        if (host.finery$focusedSlot() == null && !overOpenStrip(rx, ry) && within(EFFECTS_X, EFFECTS_Y, EFFECTS_W, EFFECTS_H, rx, ry)) {
+            int row = effectScroll + (int) ((ry - EFFECTS_Y) / EFFECT_LINE);
+            if (row < effects.size()) context.drawTooltip(client.textRenderer, effects.get(row).tooltip(), Optional.empty(), mouseX, mouseY);
         }
     }
 
     void drawEffects(DrawContext context, int x, int y) {
         int visible = EFFECTS_H / EFFECT_LINE;
         for (int i = 0; i < visible && effectScroll + i < effects.size(); i++) {
-            EffectLines.EffectLine line = effects.get(effectScroll + i);
+            EffectRow line = effects.get(effectScroll + i);
             context.getMatrices().push();
             context.getMatrices().translate(x + EFFECTS_X, y + EFFECTS_Y + i * EFFECT_LINE, 0);
             context.getMatrices().scale(0.5f, 0.5f, 1);
-            ItemStack icon = effectIcons.get(line.itemId());
-            if (icon != null) context.drawItem(icon, 0, 0);
-            context.drawText(client.textRenderer, client.textRenderer.trimToWidth(line.text(), (EFFECTS_W - 10) * 2), 18, 4, 0xFFE8E8E8, false);
+            if (line.icon() != null) context.drawItem(line.icon(), 0, 0);
+            var trimmed = Language.getInstance().reorder(client.textRenderer.trimToWidth(line.text(), (EFFECTS_W - 10) * 2));
+            context.drawText(client.textRenderer, trimmed, line.icon() != null ? 18 : 2, 4, 0xFFE8E8E8, false);
             context.getMatrices().pop();
         }
     }
 
-    List<EffectLines.EffectLine> collectEffects() {
-        List<EffectLines.WornItem> worn = new ArrayList<>();
-        effectIcons.clear();
+    static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    /**
+     * The effects of everything worn, armour included: one line per attribute with its total (its tooltip lists the
+     * items behind it), then the effect text of accessories that give no attribute, one per item.
+     */
+    List<EffectRow> collectEffects() {
+        List<EffectSummary.Contribution> contributions = new ArrayList<>();
+        Map<String, ItemStack> icons = new HashMap<>();
+        for (int i = 0; i < ARMOR.length; i++) {
+            ItemStack stack = handler.slots.get(5 + i).getStack();  // PlayerScreenHandler: 5 head to 8 feet
+            if (stack.isEmpty()) continue;
+            EquipmentSlot equipment = ARMOR[i];
+            stack.getAttributeModifiers(equipment).entries().forEach(e -> contributions.add(contribution(stack, e.getKey(), e.getValue())));
+        }
+        List<EffectLines.WornItem> texts = new ArrayList<>();
         for (AccessoriesInternalSlot slot : slots()) {
             ItemStack stack = slot.getStack();
             if (stack.isEmpty()) continue;
             String id = Registries.ITEM.getId(stack.getItem()).toString();
-            effectIcons.putIfAbsent(id, stack);
-            List<String> attributes = new ArrayList<>();
+            icons.putIfAbsent(id, stack);
             AccessoriesAPI.getAttributeModifiers(stack, client.player, slot.accessoriesContainer.getSlotName(), slot.getIndex())
-                    .getAttributeModifiers(false).entries().forEach(e -> attributes.add(attributeLine(e.getKey(), e.getValue()).getString()));
+                    .getAttributeModifiers(false).entries().forEach(e -> contributions.add(contribution(stack, e.getKey(), e.getValue())));
             List<Text> extra = new ArrayList<>();
             var accessory = AccessoriesAPI.getOrDefaultAccessory(stack);
             accessory.getAttributesTooltip(stack, slot.accessoriesContainer.slotType(), extra, TooltipContext.BASIC);
             accessory.getExtraTooltip(stack, extra, TooltipContext.BASIC);
-            worn.add(new EffectLines.WornItem(id, attributes, extra.stream().map(Text::getString).toList()));
+            texts.add(new EffectLines.WornItem(id, List.of(), extra.stream().map(Text::getString).toList()));
         }
-        return EffectLines.collect(worn);
+        List<EffectRow> rows = new ArrayList<>();
+        for (EffectSummary.Total total : EffectSummary.sum(contributions)) {
+            EntityAttribute attribute = Registries.ATTRIBUTE.get(new Identifier(total.attribute()));
+            if (attribute == null) continue;
+            EntityAttributeModifier.Operation operation = EntityAttributeModifier.Operation.fromId(total.operation());
+            List<Text> tooltip = new ArrayList<>();
+            tooltip.add(attributeLine(attribute, total.total(), operation));
+            for (EffectSummary.Contribution c : total.from()) {
+                tooltip.add(Text.literal(c.itemName() + "  ").formatted(Formatting.GRAY).append(attributeLine(attribute, c.value(), operation)));
+            }
+            rows.add(new EffectRow(null, attributeLine(attribute, total.total(), operation), tooltip));
+        }
+        for (EffectLines.EffectLine line : EffectLines.collect(texts)) {
+            ItemStack icon = icons.get(line.itemId());
+            rows.add(new EffectRow(icon, Text.literal(line.text()), List.of(icon == null ? Text.literal(line.text()) : icon.getName())));
+        }
+        return rows;
+    }
+
+    static EffectSummary.Contribution contribution(ItemStack stack, EntityAttribute attribute, EntityAttributeModifier modifier) {
+        return new EffectSummary.Contribution(Registries.ITEM.getId(stack.getItem()).toString(), stack.getName().getString(),
+                String.valueOf(Registries.ATTRIBUTE.getId(attribute)), modifier.getOperation().getId(), modifier.getValue());
     }
 
     /** Same wording as vanilla attribute tooltips ("+1 Armor"). */
-    static Text attributeLine(EntityAttribute attribute, EntityAttributeModifier modifier) {
-        double d = modifier.getValue();
-        if (modifier.getOperation() != EntityAttributeModifier.Operation.ADDITION) d *= 100.0;
+    static Text attributeLine(EntityAttribute attribute, double value, EntityAttributeModifier.Operation operation) {
+        double d = value;
+        if (operation != EntityAttributeModifier.Operation.ADDITION) d *= 100.0;
         else if (attribute.equals(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE)) d *= 10.0;
-        String key = (d >= 0 ? "attribute.modifier.plus." : "attribute.modifier.take.") + modifier.getOperation().getId();
+        String key = (d >= 0 ? "attribute.modifier.plus." : "attribute.modifier.take.") + operation.getId();
         return Text.translatable(key, ItemStack.MODIFIER_FORMAT.format(Math.abs(d)), Text.translatable(attribute.getTranslationKey()))
                 .formatted(d >= 0 ? Formatting.BLUE : Formatting.RED);
     }

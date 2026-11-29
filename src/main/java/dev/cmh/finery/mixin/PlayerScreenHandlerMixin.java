@@ -34,6 +34,7 @@ public abstract class PlayerScreenHandlerMixin extends ScreenHandler implements 
     @Unique private static final int OFFSCREEN = -10000;
     @Unique private final List<AccessoriesInternalSlot> finery$slots = new ArrayList<>();
     @Unique private boolean finery$active;
+    @Unique private boolean finery$accessoriesFirst;
 
     protected PlayerScreenHandlerMixin(ScreenHandlerType<?> type, int syncId) {
         super(type, syncId);
@@ -73,9 +74,15 @@ public abstract class PlayerScreenHandlerMixin extends ScreenHandler implements 
         return finery$active;
     }
 
+    @Override
+    public void finery$setAccessoriesFirst(boolean accessoriesFirst) {
+        finery$accessoriesFirst = accessoriesFirst;
+    }
+
     /**
      * Shift-click: from an accessory slot to the inventory; from the inventory, into the first free accessory slot
-     * that takes the item, unless it goes into a free armour or offhand slot (vanilla handles those and the rest).
+     * that takes the item. In the armour mode a free armour or offhand slot comes first (vanilla handles those and
+     * the rest); in the accessories mode, the accessory slots come first.
      */
     @Inject(method = "quickMove", at = @At("HEAD"), cancellable = true)
     private void finery$quickMove(PlayerEntity player, int index, CallbackInfoReturnable<ItemStack> cir) {
@@ -93,7 +100,7 @@ public abstract class PlayerScreenHandlerMixin extends ScreenHandler implements 
             EquipmentSlot equipment = MobEntity.getPreferredEquipmentSlot(stack);
             boolean freeArmor = equipment.getType() == EquipmentSlot.Type.ARMOR && !slots.get(8 - equipment.getEntitySlotId()).hasStack();
             boolean freeOffhand = equipment == EquipmentSlot.OFFHAND && !slots.get(PlayerScreenHandler.OFFHAND_ID).hasStack();
-            if (freeArmor || freeOffhand || !finery$insertIntoAccessory(stack)) return;
+            if ((!finery$accessoriesFirst && (freeArmor || freeOffhand)) || !finery$insertIntoAccessory(stack)) return;
         } else {
             return;
         }

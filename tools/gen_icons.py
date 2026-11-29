@@ -1,4 +1,5 @@
-"""Draws Finery's three 16x16 GUI icons (eye, eye off, generic slot) in the vanilla GUI palette.
+"""Draws Finery's GUI icons in the vanilla GUI palette: the 16x16 generic slot, and the 7x7 visibility bubbles
+(green: shown, orange: hidden behind another item of its case, red: hidden).
 Usage: python tools/gen_icons.py   (writes src/main/resources/assets/finery/textures/gui/*.png)
 """
 from pathlib import Path
@@ -9,11 +10,6 @@ DARK, LIGHT, WHITE, RED, GHOST = (55, 55, 55, 255), (198, 198, 198, 255), (255, 
 
 # One character per pixel: '#' dark, 'w' white, 'l' light grey, 'r' red, 'g' ghost, '.' transparent.
 ICONS = {
-    'eye': [
-        '................', '................', '................', '................',
-        '.....######.....', '...##wwwwww##...', '..#wwww##wwww#..', '.#wwww####wwww#.',
-        '.#wwww####wwww#.', '..#wwww##wwww#..', '...##wwwwww##...', '.....######.....',
-        '................', '................', '................', '................'],
     'generic_slot': [
         '................', '................', '.......gg.......', '......g..g......',
         '......g..g......', '.......gg.......', '......g..g......', '.....g....g.....',
@@ -36,9 +32,12 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     for name, rows in ICONS.items():
         draw(rows).save(OUT / f'{name}.png')
-    eye_off = draw(ICONS['eye'])  # the eye, struck through by a 2 px red diagonal
-    for i in range(2, 14):
-        for dx in (0, 1):
-            eye_off.putpixel((15 - i - dx, i), RED)
-    eye_off.save(OUT / 'eye_off.png')
-    print(len(ICONS) + 1, 'icons ->', OUT)
+    # A 7x7 bubble: dark outline, coloured fill, one light pixel for the shine.
+    bubble = ['.#####.', '#ffffl#', '#fffff#', '#fffff#', '#fffff#', '#fffff#', '.#####.']
+    for name, fill in (('bubble_green', (70, 190, 70, 255)), ('bubble_orange', (235, 150, 40, 255)), ('bubble_red', (200, 50, 50, 255))):
+        img = Image.new('RGBA', (7, 7))
+        for y, row in enumerate(bubble):
+            for x, ch in enumerate(row):
+                img.putpixel((x, y), {'#': DARK, 'f': fill, 'l': WHITE, '.': (0, 0, 0, 0)}[ch])
+        img.save(OUT / f'{name}.png')
+    print(len(ICONS) + 3, 'icons ->', OUT)

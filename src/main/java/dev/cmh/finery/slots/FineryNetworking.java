@@ -23,12 +23,18 @@ public final class FineryNetworking {
     public static final Identifier READY = new Identifier("finery", "ready");
     public static final Identifier SLOTS = new Identifier("finery", "slots");
     public static final Identifier SYNCED = new Identifier("finery", "synced");
+    /** The client's inventory mode: true in the accessories mode (shift-click fills accessories first). */
+    public static final Identifier MODE = new Identifier("finery", "mode");
 
     private FineryNetworking() {}
 
     public static void registerServer() {
         ServerPlayNetworking.registerGlobalReceiver(READY, (server, player, handler, buf, sender) -> server.execute(() -> buildAndSend(player)));
         ServerPlayNetworking.registerGlobalReceiver(SYNCED, (server, player, handler, buf, sender) -> server.execute(() -> player.playerScreenHandler.syncState()));
+        ServerPlayNetworking.registerGlobalReceiver(MODE, (server, player, handler, buf, sender) -> {
+            boolean accessories = buf.readBoolean();
+            server.execute(() -> ((FineryPlayerHandler) player.playerScreenHandler).finery$setAccessoriesFirst(accessories));
+        });
         ContainersChangeCallback.EVENT.register((entity, capability, changed) -> {
             if (entity instanceof ServerPlayerEntity player && changed.containsValue(true)
                     && ((FineryPlayerHandler) player.playerScreenHandler).finery$active()) {

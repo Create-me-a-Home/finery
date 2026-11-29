@@ -26,6 +26,6 @@ class GuiTexturesTest {
 
     @Test
     void finery_icons_are_finery_textures() {
-        assertEquals("finery:textures/gui/eye.png", GuiTextures.resolve(Element.EYE, id -> false).texture());
+        assertEquals("finery:textures/gui/bubble_orange.png", GuiTextures.resolve(Element.BUBBLE_ORANGE, id -> false).texture());
     }
 }

@@ -11,7 +11,7 @@ import java.util.function.Predicate;
 public final class GuiTextures {
     public static final String INVENTORY = "minecraft:textures/gui/container/inventory.png";
 
-    public enum Element { SLOT, STRIP, EYE, EYE_OFF, GENERIC_SLOT }
+    public enum Element { SLOT, STRIP, BUBBLE_GREEN, BUBBLE_ORANGE, BUBBLE_RED, GENERIC_SLOT }
 
     /**
      * A region of a texture. {@code border} is the corner size for a nine-slice cut (0: no cut). For a pack's own
@@ -44,7 +44,8 @@ public final class GuiTextures {
             // The first slot of the player's main inventory (slot at 8,84; its frame starts one pixel earlier).
             case SLOT -> new TextureRegion(INVENTORY, 7, 83, 18, 18, 0, 256, 256, -1, -1);
             // Finery's own small icons (no vanilla equivalent).
-            case EYE, EYE_OFF, GENERIC_SLOT -> new TextureRegion(overrideId(element), 0, 0, 16, 16, 0, 16, 16, -1, -1);
+            case BUBBLE_GREEN, BUBBLE_ORANGE, BUBBLE_RED -> new TextureRegion(overrideId(element), 0, 0, 7, 7, 0, 7, 7, -1, -1);
+            case GENERIC_SLOT -> new TextureRegion(overrideId(element), 0, 0, 16, 16, 0, 16, 16, -1, -1);
         };
     }
 }

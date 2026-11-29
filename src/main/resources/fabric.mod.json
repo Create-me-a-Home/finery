@@ -3,7 +3,7 @@
   "id": "finery",
   "version": "${version}",
   "name": "Finery",
-  "description": "A modern screen for Accessories: body-part slots beside your character that unfold into their hidden slots, an eye to hide what you wear, an Appearance mode for cosmetics, and a summary of active effects. It takes the look of your resource pack.",
+  "description": "Accessories slots in the vanilla inventory: a button switches Armor and Accessories in place, cases by body part unfold their other slots, an eye hides what you wear, and the crafting area shows the effects of what you wear. It takes the look of your resource pack. Needed on client and server.",
   "authors": [
     "Peyrlac"
   ],

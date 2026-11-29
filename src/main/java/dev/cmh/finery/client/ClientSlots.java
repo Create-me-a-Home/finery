@@ -49,6 +49,14 @@ public final class ClientSlots {
         }
     }
 
+    /** Tells the server which inventory mode is shown (shift-click order). */
+    public static void sendMode(boolean accessories) {
+        if (!ClientPlayNetworking.canSend(FineryNetworking.MODE)) return;
+        var buf = PacketByteBufs.create();
+        buf.writeBoolean(accessories);
+        ClientPlayNetworking.send(FineryNetworking.MODE, buf);
+    }
+
     /** Whether the current player has Finery's slots (the server has Finery too). */
     public static boolean active() {
         PlayerEntity player = MinecraftClient.getInstance().player;
