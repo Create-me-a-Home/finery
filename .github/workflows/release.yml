@@ -79,11 +79,18 @@ jobs:
           existing=$(curl -fsS -H "Authorization: $MODRINTH_TOKEN" "$api/project/$MODRINTH_PROJECT_ID/version" \
             | jq --arg v "$VERSION" '[.[] | select(.version_number == $v)] | length')
           if [ "$existing" != "0" ]; then echo "Modrinth: $VERSION existe deja, ignore."; exit 0; fi
-          # P7dR8mSH = Fabric API, jtmvUHXj = Accessories
+          # Dependances de la version sur Modrinth (required, optional, incompatible, embedded) :
+          # P7dR8mSH = Fabric API, jtmvUHXj = Accessories, K01OU20C = Cardinal Components API (inclus par la couche Trinkets), TkWgV1AW = TCLayer, 5aaWibi9 = Trinkets
           data=$(jq -n --arg p "$MODRINTH_PROJECT_ID" --arg v "$VERSION" --arg t "$TYPE" --rawfile c release-notes.md '{
             project_id: $p, name: $v, version_number: $v, changelog: $c,
             game_versions: ["1.20.1"], loaders: ["fabric"], version_type: $t, featured: true,
-            dependencies: [{project_id: "P7dR8mSH", dependency_type: "required"}, {project_id: "jtmvUHXj", dependency_type: "required"}],
+            dependencies: [
+              {project_id: "P7dR8mSH", dependency_type: "required"},
+              {project_id: "jtmvUHXj", dependency_type: "required"},
+              {project_id: "K01OU20C", dependency_type: "embedded"},
+              {project_id: "TkWgV1AW", dependency_type: "incompatible"},
+              {project_id: "5aaWibi9", dependency_type: "incompatible"}
+            ],
             file_parts: ["file"], primary_file: "file"}')
           # Modrinth explique un refus dans sa reponse : l'afficher.
           code=$(curl -sS -o modrinth-response.json -w '%{http_code}' -X POST "$api/version" -H "Authorization: $MODRINTH_TOKEN" \

@@ -75,7 +75,13 @@ The jar is written to `build/libs/`; it nests the Trinkets layer (`trinkets-laye
 
 ## AI notice
 
-AI assistants help with the automation of this project: build, release, test and maintenance scripts, and the checks run before each release. They work under Peyrlac's direction: Peyrlac decides what is made, tests it and validates every change before it is released. The design and the artistic direction are Peyrlac's.
+Across Create Me a Home, AI assistants were first used only for automation: the build, release and test scripts, and the checks run before each release. Their role has since grown to speed up development.
+
+This project is written with AI coding assistants, mainly Claude (Anthropic): the Java code (except the Trinkets layer, which is Blodhgarm's TCLayer, see Credits), the build, release and test scripts, and the text of this README and of the Modrinth page.
+
+It stays human-curated: Peyrlac decides what is made and how it looks, tests every change in game and validates it before release. The design and the artistic direction are Peyrlac's.
+
+No image-generation AI is used: the interface textures are drawn by `tools/gen_icons.py`, a script written with the assistant; the Whispering Amulet texture is malcolmriley's (see Credits), and the screenshots are taken in game.
 
 ## License
 
