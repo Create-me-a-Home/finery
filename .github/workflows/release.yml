@@ -93,7 +93,9 @@ jobs:
             ],
             file_parts: ["file"], primary_file: "file"}')
           # Modrinth explique un refus dans sa reponse : l'afficher.
+          # Pas -F "data=$data" : curl coupe une valeur de formulaire au premier ";", que le changelog peut contenir.
+          printf '%s' "$data" > data.json
           code=$(curl -sS -o modrinth-response.json -w '%{http_code}' -X POST "$api/version" -H "Authorization: $MODRINTH_TOKEN" \
-            -F "data=$data;type=application/json" -F "file=@$FILE;type=application/java-archive")
+            -F "data=<data.json;type=application/json" -F "file=@$FILE;type=application/java-archive")
           cat modrinth-response.json; echo
           case "$code" in 2*) jq '{id, version_number}' modrinth-response.json ;; *) echo "::error::Modrinth a repondu $code"; exit 1 ;; esac
