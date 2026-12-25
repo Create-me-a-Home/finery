@@ -1,0 +1,9 @@
+{
+  "dependencies": [
+    {"name": "Fabric API", "project_id": "P7dR8mSH", "version_id": null, "dependency_type": "required"},
+    {"name": "Accessories", "project_id": "jtmvUHXj", "version_id": null, "dependency_type": "required"},
+    {"name": "Cardinal Components API", "project_id": "K01OU20C", "version_id": null, "dependency_type": "embedded"},
+    {"name": "Trinkets Compat Layer for Accessories", "project_id": "TkWgV1AW", "version_id": null, "dependency_type": "incompatible"},
+    {"name": "Trinkets", "project_id": "5aaWibi9", "version_id": null, "dependency_type": "incompatible"}
+  ]
+}
