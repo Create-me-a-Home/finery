@@ -1,0 +1,40 @@
+{
+  "gallery": [
+    {
+      "title": "Accessories view",
+      "description": "The accessories mode: cases by body part beside the character, the effects summary in the crafting area.",
+      "url": "https://raw.githubusercontent.com/Create-me-a-Home/finery/main/docs/images/1.0.0/accessories.png"
+    },
+    {
+      "title": "Armour view",
+      "description": "The armour view with the Accessories button next to the recipe book.",
+      "url": "https://raw.githubusercontent.com/Create-me-a-Home/finery/main/docs/images/1.0.0/armor.png"
+    },
+    {
+      "title": "Ring strip",
+      "description": "A strip of ring slots unfolded from its case.",
+      "url": "https://raw.githubusercontent.com/Create-me-a-Home/finery/main/docs/images/1.0.0/strip.png"
+    },
+    {
+      "title": "One item per place",
+      "description": "Cape and backpack share the back: one is shown, the other waits behind it.",
+      "url": "https://raw.githubusercontent.com/Create-me-a-Home/finery/main/docs/images/1.0.0/single-place.png"
+    },
+    {
+      "title": "Effects summary",
+      "description": "The summary's tooltip lists the items behind an effect.",
+      "url": "https://raw.githubusercontent.com/Create-me-a-Home/finery/main/docs/images/1.0.0/summary.png"
+    },
+    {
+      "title": "Vanilla textures",
+      "description": "The accessories view with vanilla textures.",
+      "url": "https://raw.githubusercontent.com/Create-me-a-Home/finery/main/docs/images/1.0.0/accessories-vanilla.png",
+      "featured": true
+    },
+    {
+      "title": "Creative inventory",
+      "description": "The creative inventory tab with the Accessories button.",
+      "url": "https://raw.githubusercontent.com/Create-me-a-Home/finery/main/docs/images/1.0.0/creative.png"
+    }
+  ]
+}

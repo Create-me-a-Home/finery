@@ -4,7 +4,7 @@
 
 Finery is a modern home for [Accessories](https://modrinth.com/mod/accessories) slots, made for the [Create Me a Home](https://modrinth.com/modpack/create-me-a-home) modpack (Fabric, Minecraft 1.20.1). One button switches the inventory between your armour and your accessories, in place: no other screen, no wait for the server. And because Finery includes the Trinkets compatibility layer, mods made for Trinkets work with Accessories without installing Trinkets.
 
-![The accessories mode: cases by body part beside the character, the effects summary in the crafting area](docs/screenshots/accessories.png)
+![The accessories mode: cases by body part beside the character, the effects summary in the crafting area](docs/images/1.0.0/accessories.png)
 
 ## One button, two views
 
@@ -12,26 +12,26 @@ A button next to the recipe book switches Armor and Accessories. In the accessor
 
 | Armour | Accessories |
 |---|---|
-| ![The armour view with the Accessories button](docs/screenshots/armor.png) | ![The accessories view](docs/screenshots/accessories.png) |
+| ![The armour view with the Accessories button](docs/images/1.0.0/armor.png) | ![The accessories view](docs/images/1.0.0/accessories.png) |
 
 - **Cases by body part:** hat, cape and back, belt, shoes; face, necklace, charm, anklet; hands, rings, wrists, and everything else.
 - **Strips:** a case with several slots (two rings, cape and back) unfolds them when you hover it or drag an item over it. Drop an item on a case and it goes to the only free slot that takes it.
 - **Shift-click** fills accessories first in the accessories mode, armour first in the armour mode.
 - **Creative too:** the creative inventory tab has the same button.
 
-![A strip of ring slots unfolded from its case](docs/screenshots/strip.png)
+![A strip of ring slots unfolded from its case](docs/images/1.0.0/strip.png)
 
 ## Show what you want to show
 
 A small bubble on each item tells whether your character wears it visibly: green shown, red hidden, grey hidden behind another item of the same place. Cases that are a single place on the character (hat, cape and back, face, necklace, hands, shoes) show one item at a time, like a radio button: click a grey bubble to show that item instead. The case shows the item you see on the character.
 
-![Cape and backpack share the back: one is shown, the other waits behind it](docs/screenshots/single-place.png)
+![Cape and backpack share the back: one is shown, the other waits behind it](docs/images/1.0.0/single-place.png)
 
 ## Everything you wear, added up
 
 The crafting area becomes a summary of the effects of everything you wear, armour included ("+10 Armor"). Hover a line to see which items give it.
 
-![The summary's tooltip lists the items behind an effect](docs/screenshots/summary.png)
+![The summary's tooltip lists the items behind an effect](docs/images/1.0.0/summary.png)
 
 ## Made to fit your pack
 
@@ -41,9 +41,9 @@ The crafting area becomes a summary of the effects of everything you wear, armou
 
 | Vanilla textures | Create Style Interface |
 |---|---|
-| ![The accessories view with vanilla textures](docs/screenshots/accessories-vanilla.png) | ![The accessories view with Create Style Interface](docs/screenshots/accessories.png) |
+| ![The accessories view with vanilla textures](docs/images/1.0.0/accessories-vanilla.png) | ![The accessories view with Create Style Interface](docs/images/1.0.0/accessories.png) |
 
-![The creative inventory tab with the Accessories button](docs/screenshots/creative.png)
+![The creative inventory tab with the Accessories button](docs/images/1.0.0/creative.png)
 
 ## Supported mods
 
