@@ -58,11 +58,11 @@ Finery is needed on both the client and the server. When one side does not have 
 
 ## Works well with
 
-- [The Aether](https://modrinth.com/mod/aether): for its rings, gloves and cape, each in the case of its body part.
-- [Create Fabric](https://modrinth.com/mod/create-fabric): for the engineer's goggles, drawn by Finery so they follow the head.
-- [Extra Trinkets](https://modrinth.com/mod/extra-trinkets): for its wrench and clipboard slots.
-- [Sophisticated Backpacks (Unoffical Fabric port)](https://modrinth.com/mod/sophisticated-backpacks-unoffical-fabric-port): for backpacks worn on the back.
-- [Create Style Interface](https://modrinth.com/resourcepack/create-style-interface): for a Create-styled inventory; Finery's cases follow it.
+- **The Aether** ([Modrinth](https://modrinth.com/mod/aether), [GitHub](https://github.com/The-Aether-Team/The-Aether)): for its rings, gloves and cape, each in the case of its body part.
+- **Create Fabric** ([Modrinth](https://modrinth.com/mod/create-fabric), [GitHub](https://github.com/Fabricators-of-Create/Create)): for the engineer's goggles, drawn by Finery so they follow the head.
+- **Extra Trinkets** ([Modrinth](https://modrinth.com/mod/extra-trinkets), [GitHub](https://github.com/Teal-Wolf-25-v2/Extra-Trinkets)): for its wrench and clipboard slots.
+- **Sophisticated Backpacks (Unoffical Fabric port)** ([Modrinth](https://modrinth.com/mod/sophisticated-backpacks-unoffical-fabric-port), [GitHub](https://github.com/Salandora/SophisticatedBackpacks)): for backpacks worn on the back.
+- **Create Style Interface** ([Modrinth](https://modrinth.com/resourcepack/create-style-interface)): for a Create-styled inventory; Finery's cases follow it.
 
 ## Credits
 
