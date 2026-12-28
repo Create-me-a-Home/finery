@@ -56,6 +56,14 @@ These examples are not an exhaustive list; the available slots depend on the ins
 
 Finery is needed on both the client and the server. When one side does not have it, the inventory stays vanilla and Accessories works as before. Requires Fabric API and Accessories 1.0.0-beta.49 or newer.
 
+## Works well with
+
+- [The Aether](https://modrinth.com/mod/aether): for its rings, gloves and cape, each in the case of its body part.
+- [Create Fabric](https://modrinth.com/mod/create-fabric): for the engineer's goggles, drawn by Finery so they follow the head.
+- [Extra Trinkets](https://modrinth.com/mod/extra-trinkets): for its wrench and clipboard slots.
+- [Sophisticated Backpacks (Unoffical Fabric port)](https://modrinth.com/mod/sophisticated-backpacks-unoffical-fabric-port): for backpacks worn on the back.
+- [Create Style Interface](https://modrinth.com/resourcepack/create-style-interface): for a Create-styled inventory; Finery's cases follow it.
+
 ## Credits
 
 - **TCLayer**, the Trinkets compatibility layer for Accessories, by Blodhgarm ([wisp-forest/accessories](https://github.com/wisp-forest/accessories), MIT): included in Finery as `finery_trinkets`, maintained here since it is no longer updated upstream. See [LICENSE-TCLayer](LICENSE-TCLayer).
